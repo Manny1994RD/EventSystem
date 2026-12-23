@@ -32,11 +32,11 @@ services:
     volumes:
       - ${DATA_PATH:-./data}:/data
       - ${BACKUP_PATH:-./backups}:/backups
-    entrypoint: ["/bin/sh", "-c"]
     healthcheck:
       disable: true
-    # Once a day: a backup (keeping the last 14) and the email reminders (they do nothing while email is off).
-    command: ["while true; do python manage.py backup --keep 14; python manage.py send_reminders; sleep 86400; done"]
+    # Reads the other calendars every 15 minutes; once a day makes a backup (keeping the last 14) and sends
+    # the email reminders (which do nothing while email is off).
+    entrypoint: ["python", "manage.py", "scheduler"]
 
   # Optional: updates the app by itself every night when a new version is published.
   # Remove the "#" at the start of the next lines to turn it on.

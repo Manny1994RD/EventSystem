@@ -213,7 +213,17 @@ Under the month calendar (both the public calendar and the leaders' calendar) th
 
 **New:** a calendar subscription link (Google, Apple, Outlook), and "Copy this event" with the option to reuse the flyer.
 
-## 18. Later (not now)
+## 18. Revamp (round 9)
+
+- Everything in four tabs: Home (a to-do list), Calendar, Events, Results.
+- Monthly, quarterly or yearly submission; every page can be viewed by month, quarter or year.
+- 21 event types with icons, templates, and the same event on several dates.
+- The form asks what the event needs: a flyer or invitation (upload it or have it made), help from other churches, the media team, funds (patrocinio). Teams are told when the event is approved.
+- New jobs: media team, funds. One person can have several.
+- The Regional Rep and the Overseer can add events themselves.
+- Two-way calendar sync, tested with Church Board.
+
+## 19. Later (not now)
 
 1. WhatsApp group messages (automatic posts to the region's group).
 2. QR code for the public calendar.

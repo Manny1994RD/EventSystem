@@ -1,5 +1,6 @@
 import calendar
 import datetime
+from collections import Counter
 from urllib.parse import quote
 
 from django.contrib import messages
@@ -12,10 +13,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
-from . import emailing, ical, services
+from . import emailing, extcal, ical, periods, services, tasks
 from .forms import (
     ChangeRequestForm,
     ChurchForm,
@@ -32,17 +32,26 @@ from .models import (
     SLOT_STATUSES,
     ChangeRequest,
     Church,
+    Cycle,
     Event,
     EventReport,
     EventStatus,
+    EventTemplate,
     EventType,
+    ExternalCalendar,
     Flyer,
+    FlyerPlan,
     FlyerStatus,
     Notification,
     Quarter,
     ReportPhoto,
     SiteSettings,
+    TeamRequest,
 )
+
+# Icons an admin can pick for an event type (from templates/_icons.html).
+EVENT_ICONS = ["calendar", "church", "book", "users", "star", "food", "music", "smile", "home", "trophy", "file", "edit",
+               "drop", "heart", "gift", "handshake", "message", "sprout", "trash", "money", "camera", "sparkles"]
 
 
 def reviewer_required(view):
@@ -84,71 +93,9 @@ def show_day_full(request, err):
 @login_required
 def home(request):
     user = request.user
-    today = timezone.localdate()
-    current = Quarter.current()
-    upcoming = current.next()
-    ctx = {"current": current, "upcoming": upcoming, "todo": []}
-    todo = ctx["todo"]
-
-    if user.is_church_user and user.church:
-        mine = Event.objects.filter(church=user.church)
-        ctx["church"] = user.church
-        drafts = mine.filter(status=EventStatus.DRAFT, date__gte=today).count()
-        changes = mine.filter(status=EventStatus.CHANGES).count()
-        no_flyer = [e for e in mine.filter(status__in=SLOT_STATUSES, date__gte=today)
-                    .exclude(flyer_status__in=[FlyerStatus.APPROVED, FlyerStatus.PENDING, FlyerStatus.DESIGNER])
-                    if e.flyer_alert]
-        upcoming_count = mine.filter(quarter=upcoming).exclude(status=EventStatus.CANCELLED).count()
-        if changes:
-            todo.append(("danger", _("%(n)s event(s) need changes. Open them to see what to fix.") % {"n": changes},
-                         "events:list", "?status=changes"))
-        if drafts:
-            todo.append(("warning", _("%(n)s event(s) are still drafts and have NOT been sent.") % {"n": drafts},
-                         "events:list", "?status=draft"))
-        if no_flyer:
-            todo.append(("warning", _("%(n)s event(s) need a flyer soon.") % {"n": len(no_flyer)},
-                         "events:list", "?flyer=missing"))
-        missing_reports = mine.filter(status=EventStatus.APPROVED, date__lte=today).exclude(
-            report__status=EventReport.Status.SUBMITTED).count()
-        if missing_reports:
-            todo.append(("warning", _("%(n)s past event(s) need the post-event report.") % {"n": missing_reports},
-                         "events:post_reports", ""))
-        if upcoming_count == 0:
-            todo.append(("info", _("You haven't added any events for %(q)s yet. Due by %(d)s.")
-                         % {"q": upcoming.label, "d": services.fmt_date(upcoming.submission_deadline)},
-                         "events:create", ""))
-        ctx["next_events"] = mine.filter(date__gte=today).exclude(
-            status__in=[EventStatus.CANCELLED, EventStatus.DECLINED]).select_related("event_type")[:6]
-
-    if user.is_reviewer:
-        waiting = Event.objects.filter(status=EventStatus.SUBMITTED).count()
-        change_reqs = ChangeRequest.objects.filter(status=ChangeRequest.Status.PENDING).count()
-        if waiting:
-            todo.append(("warning", _("%(n)s event(s) are waiting for your approval.") % {"n": waiting},
-                         "events:review_queue", ""))
-        if change_reqs:
-            todo.append(("warning", _("%(n)s change request(s) are waiting for you.") % {"n": change_reqs},
-                         "events:review_queue", "#changes"))
-    if user.is_reviewer:
-        new_reports = EventReport.objects.filter(status=EventReport.Status.SUBMITTED,
-                                                 submitted_at__gte=timezone.now() - datetime.timedelta(days=7)).count()
-        if new_reports:
-            todo.append(("info", _("%(n)s post-event report(s) arrived this week.") % {"n": new_reports},
-                         "events:post_reports", ""))
-    if user.can_review_flyers:
-        flyers = Event.objects.filter(flyer_status=FlyerStatus.PENDING).count()
-        if flyers:
-            todo.append(("warning", _("%(n)s flyer(s) are waiting for your review.") % {"n": flyers},
-                         "events:flyer_queue", ""))
-    if user.is_designer:
-        fixes = Event.objects.filter(flyer_status=FlyerStatus.DESIGNER).count()
-        if fixes:
-            todo.append(("warning", _("%(n)s flyer(s) need your adjustments.") % {"n": fixes},
-                         "events:designer_queue", ""))
-
-    if user.sees_all_churches:
-        ctx["next_events"] = Event.objects.filter(date__gte=today, status=EventStatus.APPROVED).select_related(
-            "church", "event_type")[:8]
+    ctx = {"groups": tasks.groups_for(user), "next_events": tasks.coming_up(user), "helping": tasks.helping_out(user)}
+    if user.can_create_events:
+        ctx["plan"] = tasks.next_period_card(user)
     return render(request, "events/home.html", ctx)
 
 
@@ -156,79 +103,124 @@ def home(request):
 
 @login_required
 def event_list(request):
+    """The Events tab: what each church has planned for a month, quarter or year."""
     user = request.user
-    quarter_id = request.GET.get("quarter")
-    quarter = Quarter.objects.filter(pk=quarter_id).first() if quarter_id else None
-    if quarter is None:
-        quarter = Quarter.current().next() if user.is_church_user else Quarter.current()
-    qs = Event.objects.filter(quarter=quarter).select_related("church", "event_type")
-    if not user.sees_all_churches:
-        qs = qs.filter(church=user.church)
-    status = request.GET.get("status")
+    today = timezone.localdate()
+    period = periods.from_request(request, today)
+    events = Event.objects.filter(date__gte=period.start, date__lte=period.end).select_related(
+        "church", "event_type").prefetch_related("team_requests")
+    region = user.sees_all_churches
+    if not region:
+        events = events.filter(church=user.church) if user.church_id else events.none()
+    else:
+        # Churches' drafts are theirs until they send them; people only see the drafts they made themselves.
+        events = events.exclude(~Q(created_by=user), status=EventStatus.DRAFT)
+    events = list(events)
+
+    churches = []
+    if region:
+        for church in Church.objects.filter(is_active=True):
+            own = [e for e in events if e.church_id == church.pk
+                   and e.status not in (EventStatus.CANCELLED, EventStatus.DECLINED, EventStatus.DRAFT)]
+            churches.append({
+                "church": church, "total": len(own), "late": sum(e.is_late for e in own),
+                "waiting": sum(e.status == EventStatus.SUBMITTED for e in own),
+                "approved": sum(e.status == EventStatus.APPROVED for e in own),
+            })
+    church_id = request.GET.get("church", "")
+    if region and church_id.isdigit():
+        events = [e for e in events if e.church_id == int(church_id)]
+    status = request.GET.get("status", "")
+    counts = {value: sum(e.status == value for e in events) for value in EventStatus.values}
+    chips = [(value, label, counts[value]) for value, label in EventStatus.choices if counts[value]]
     if status in EventStatus.values:
-        qs = qs.filter(status=status)
-    church_id = request.GET.get("church")
-    if church_id and user.sees_all_churches:
-        qs = qs.filter(church_id=church_id)
-    events = list(qs)
-    if request.GET.get("flyer") == "missing":
-        events = [e for e in events if e.flyer_status != FlyerStatus.APPROVED]
-    drafts = [e for e in events if e.status == EventStatus.DRAFT and services.is_own_church(user, e)]
-    ctx = {
-        "quarter": quarter,
-        "prev_q": quarter.previous(),
-        "next_q": quarter.next(),
-        "events": events,
-        "drafts_count": len(drafts),
-        "statuses": EventStatus.choices,
-        "churches": Church.objects.all() if user.sees_all_churches else None,
-        "status": status,
-        "church_id": church_id,
-    }
-    return render(request, "events/event_list.html", ctx)
+        events = [e for e in events if e.status == status]
+    return render(request, "events/event_list.html", {
+        "period": period, "spans": Cycle.choices, "events": events, "churches": churches, "chips": chips,
+        "status": status, "church_id": church_id, "region": region,
+        "drafts": [e for e in events if services.can_submit(user, e) and e.status == EventStatus.DRAFT],
+        "deadline": period.deadline if period.span == SiteSettings.load().submission_cycle else None,
+        "today": today,
+    })
+
+
+COPY_FIELDS = services.TEMPLATE_FIELDS + ["event_type", "start_time", "end_time", "funds_amount"]
 
 
 @login_required
 def event_create(request):
     user = request.user
-    if not (user.is_church_user and user.church):
+    if not user.can_create_events:
         raise PermissionDenied
-    initial = {"contact_name": user.get_full_name(), "contact_phone": user.phone}
-    if request.GET.get("date"):
-        initial["date"] = request.GET["date"]
-    # "Copy this event": start from one of our church's earlier events (date left empty to pick a new one).
-    source = None
-    copy_id = request.POST.get("copy") or request.GET.get("copy")
-    if copy_id:
-        source = Event.objects.filter(pk=copy_id, church=user.church).first()
+    initial = {"contact_name": user.get_full_name(), "contact_phone": user.phone, "church": user.church_id,
+               "date": request.GET.get("date", "")}
+    # Start from a template, or from an earlier event. The date is always left empty.
+    source = template = None
+    copy_id = request.POST.get("copy") or request.GET.get("copy") or ""
+    template_id = request.POST.get("template") or request.GET.get("template") or ""
+    if template_id.isdigit():
+        template = services.templates_for(user).filter(pk=template_id).first()
+        if template:
+            initial.update({k: v for k, v in template.data.items() if v not in ("", None)})
+            source = template.source_event
+    elif copy_id.isdigit():
+        source = Event.objects.filter(pk=copy_id).first()
+        if source and not (user.is_reviewer or services.is_own_church(user, source)):
+            source = None
         if source:
-            initial.update({f: getattr(source, f) for f in COPY_FIELDS})
+            initial.update({f: getattr(source, f) for f in COPY_FIELDS}, church=source.church_id)
     source_flyer = source.latest_flyer if source else None
-    form = EventForm(request.POST or None, user=user, initial=initial)
+    form = EventForm(request.POST or None, request.FILES or None, user=user, initial=initial)
     if request.method == "POST" and form.is_valid():
         event = form.save(commit=False)
-        event.church = user.church
-        event.created_by = user
-        event.save()
-        if source:
-            services.log(event, user, gettext_lazy("Event created as a copy of “%(title)s” (%(date)s)."),
-                         title=source.title, date=services.fmt_date(source.date))
-            if source_flyer and request.POST.get("reuse_flyer"):
-                services.copy_flyer(source_flyer, event, user)
-        else:
-            services.log(event, user, gettext_lazy("Event created as a draft."))
-        if services.day_is_full(event.date, exclude=event):
-            messages.warning(request, _("Saved. Careful: that day is already full in the region. "
-                                        "You will need to pick another date or ask for an exception."))
+        if not user.is_reviewer:
+            event.church = user.church
+        flyer = form.cleaned_data.get("flyer_file") if event.flyer_plan == FlyerPlan.OWN else None
+        created = services.create_events(event, user, form.cleaned_data["extra_dates"], flyer)
+        if source_flyer and not flyer and request.POST.get("reuse_flyer") and event.flyer_plan == FlyerPlan.OWN:
+            for copy in created:
+                services.copy_flyer(source_flyer, copy, user)
+        if request.POST.get("save_template"):
+            services.save_template(created[0], user)
+            messages.success(request, _("Saved as a template too. You'll see it next time you add an event."))
+        if "send" in request.POST:
+            _send_many(request, created, form.cleaned_data["exception_reason"])
         else:
             messages.success(request, _("Saved as a draft. Remember to press “Send for approval”."))
-        return redirect("events:detail", pk=event.pk)
+        if len(created) == 1:
+            return redirect("events:detail", pk=created[0].pk)
+        return redirect(f"{reverse('events:list')}?{periods.submission_period(created[0].date).query}")
     return render(request, "events/event_form.html", {
-        "form": form, "creating": True, "source": source, "source_flyer": source_flyer})
+        "form": form, "creating": True, "source": source, "template": template, "source_flyer": source_flyer,
+        "templates": services.templates_for(user), "types": _sorted_types(form.fields["event_type"].queryset),
+        "extra_dates": form.data.getlist("extra_dates") if form.is_bound else [],
+    })
 
 
-COPY_FIELDS = ["title", "event_type", "start_time", "end_time", "location", "description", "contact_name",
-               "contact_phone", "expected_attendance", "needs_support", "support_notes"]
+def _sorted_types(types):
+    """By name in the reader's language, with "Other" at the end."""
+    return sorted(types, key=lambda t: (t.name_en.lower() == "other", str(t).lower()))
+
+
+def _send_many(request, events, exception_reason=""):
+    """Send several events for approval, and say clearly which ones could not be sent."""
+    sent, blocked = 0, []
+    for event in events:
+        try:
+            services.submit_event(event, request.user, exception_reason)
+            sent += 1
+        except services.DayFull:
+            blocked.append(event)
+    if sent and request.user.is_reviewer:
+        messages.success(request, _("Added to the calendar. It's approved, because you're the one who approves."))
+    elif sent == 1 and not blocked:
+        messages.success(request, _("Sent! The Regional Events Rep and the Overseer have been notified."))
+    elif sent:
+        messages.success(request, _("%(n)s event(s) sent for approval.") % {"n": sent})
+    for event in blocked:
+        messages.error(request, _("“%(title)s” was NOT sent: %(date)s is already full. Open it to pick another "
+                                  "date or ask for an exception.") % {"title": event.title,
+                                                                     "date": services.fmt_date(event.date)})
 
 
 @login_required
@@ -239,20 +231,23 @@ def event_edit(request, pk):
         raise PermissionDenied
     old = {"date": event.date, "start_time": event.start_time, "location": event.location}
     form = EventForm(request.POST or None, instance=event, user=user)
+    ctx = {"form": form, "event": event, "types": _sorted_types(form.fields["event_type"].queryset)}
     if request.method == "POST" and form.is_valid():
         event = form.save(commit=False)
-        if user.is_reviewer and not services.is_own_church(user, event):
+        if user.is_reviewer:
             try:
                 services.reviewer_update(event, user, old, override=bool(request.POST.get("override")))
             except services.DayFull as err:
                 show_day_full(request, err)
-                return render(request, "events/event_form.html",
-                              {"form": form, "event": event, "need_override": True})
+                return render(request, "events/event_form.html", {**ctx, "need_override": True})
         else:
             services.church_update(event, user, old)
-        messages.success(request, _("Changes saved."))
+        if "send" in request.POST and services.can_submit(user, event):
+            _send_many(request, [event])
+        else:
+            messages.success(request, _("Changes saved."))
         return redirect("events:detail", pk=event.pk)
-    return render(request, "events/event_form.html", {"form": form, "event": event})
+    return render(request, "events/event_form.html", ctx)
 
 
 @login_required
@@ -260,26 +255,40 @@ def event_detail(request, pk):
     user = request.user
     event = get_event_for(user, pk)
     own = services.is_own_church(user, event)
+    team = {req.kind: req for req in event.team_requests.prefetch_related("replies__user").select_related("handled_by")}
+    media, funds = team.get(TeamRequest.Kind.MEDIA), team.get(TeamRequest.Kind.FUNDS)
+    live = event.status == EventStatus.APPROVED
     ctx = {
         "event": event,
         "own": own,
+        "steps": services.steps(event),
         "can_edit": services.can_edit(user, event),
-        "can_submit": own and event.status in (EventStatus.DRAFT, EventStatus.CHANGES),
+        "can_submit": services.can_submit(user, event),
+        "can_copy": user.can_create_events and (own or user.is_reviewer),
         "can_withdraw": own and event.status == EventStatus.SUBMITTED,
-        "can_request_change": own and event.status == EventStatus.APPROVED and not event.pending_change,
-        "can_upload_flyer": services.can_upload_flyer(user, event) or
-                            (user.is_designer and event.flyer_status == FlyerStatus.DESIGNER),
-        "can_review_flyer": user.can_review_flyers and event.flyer_status == FlyerStatus.PENDING,
+        "can_request_change": own and live and not event.is_past and not event.pending_change,
+        "can_upload_flyer": services.can_upload_flyer(user, event) or services.can_design(user, event),
+        "can_review_flyer": user.can_review_flyers and event.flyer_status == FlyerStatus.PENDING
+                            and event.status != EventStatus.DRAFT,
         "day_full": services.day_is_full(event.date, exclude=event),
         "same_day": services.events_on_day(event.date, exclude=event),
         "flyers": event.flyers.select_related("uploaded_by"),
         "activity": event.activity.select_related("user")[:30],
-        "change": event.pending_change,
-        "upload_form": FlyerUploadForm(),
+        "change": event.pending_change if live else None,
         "change_form": ChangeRequestForm(),
         "max_per_day": SiteSettings.load().max_events_per_day,
         "report": EventReport.objects.filter(event=event).prefetch_related("photos", "supporting_churches").first(),
         "can_write_report": services.can_write_report(user, event),
+        "media": media,
+        "funds": funds,
+        "media_reply": next((r for r in media.replies.all() if r.user_id == user.pk), None) if media else None,
+        "can_answer_media": bool(media and live and user.is_media),
+        "can_pick_media": bool(media and live and services.handles(user, media.kind)),
+        "media_people": services.media_people(media) if media else [],
+        "can_handle_funds": bool(funds and live and services.handles(user, funds.kind)),
+        "can_return_funds": bool(funds and live and own and funds.status in (
+            TeamRequest.Status.FORM_SENT, TeamRequest.Status.FORM_BACK)),
+        "funds_form": SiteSettings.load().funds_form,
     }
     return render(request, "events/event_detail.html", ctx)
 
@@ -288,7 +297,7 @@ def event_detail(request, pk):
 @require_POST
 def event_delete(request, pk):
     event = get_event_for(request.user, pk)
-    if not services.is_own_church(request.user, event) or event.status != EventStatus.DRAFT:
+    if not services.can_submit(request.user, event) or event.status != EventStatus.DRAFT:
         raise PermissionDenied
     event.delete()
     messages.success(request, _("Draft deleted."))
@@ -307,32 +316,21 @@ def event_submit(request, pk):
         return redirect("events:detail", pk=event.pk)
     except services.NotAllowed:
         raise PermissionDenied
-    messages.success(request, _("Sent! The Regional Events Rep and the Overseer have been notified."))
+    if request.user.is_reviewer:
+        messages.success(request, _("Added to the calendar. It's approved, because you're the one who approves."))
+    else:
+        messages.success(request, _("Sent! The Regional Events Rep and the Overseer have been notified."))
     return redirect("events:detail", pk=event.pk)
 
 
 @login_required
 @require_POST
 def submit_all(request):
-    user = request.user
-    if not user.is_church_user:
-        raise PermissionDenied
-    quarter = get_object_or_404(Quarter, pk=request.POST.get("quarter"))
-    sent, blocked = 0, []
-    for event in Event.objects.filter(church=user.church, quarter=quarter,
-                                      status__in=[EventStatus.DRAFT, EventStatus.CHANGES]):
-        try:
-            services.submit_event(event, user)
-            sent += 1
-        except services.DayFull:
-            blocked.append(event)
-    if sent:
-        messages.success(request, _("%(n)s event(s) sent for approval.") % {"n": sent})
-    for event in blocked:
-        messages.error(request, _("“%(title)s” was NOT sent: %(date)s is already full. Open it to pick another "
-                                  "date or ask for an exception.") % {"title": event.title,
-                                                                     "date": services.fmt_date(event.date)})
-    return redirect(f"{reverse('events:list')}?quarter={quarter.pk}")
+    """Send every draft of the period at once."""
+    ids = [i for i in request.POST.getlist("event") if i.isdigit()]
+    events = [e for e in Event.objects.filter(pk__in=ids) if services.can_submit(request.user, e)]
+    _send_many(request, events)
+    return redirect(f"{reverse('events:list')}?span={request.POST.get('span', '')}&on={request.POST.get('on', '')}")
 
 
 @login_required
@@ -358,6 +356,9 @@ def event_review(request, pk):
         return redirect("events:detail", pk=event.pk)
     try:
         services.review_event(event, request.user, decision, comment, override=bool(request.POST.get("override")))
+        if (decision == "approve" and request.POST.get("approve_flyer")
+                and event.flyer_status == FlyerStatus.PENDING):
+            services.review_flyer(event, request.user, approve=True)
     except services.DayFull as err:
         show_day_full(request, err)
         messages.info(request, _("To approve it anyway, tick “Approve as an exception” and press Approve again."))
@@ -365,9 +366,8 @@ def event_review(request, pk):
     except services.NotAllowed:
         raise PermissionDenied
     messages.success(request, _("Done. The church has been notified."))
-    if request.POST.get("next") == "detail":
-        return redirect("events:detail", pk=event.pk)
-    return redirect("events:review_queue")
+    # Back to the to-do list, so the next thing to approve is right there.
+    return redirect("events:home")
 
 
 # --- change requests ---------------------------------------------------------
@@ -440,9 +440,7 @@ def flyer_review(request, pk):
     except services.NotAllowed:
         raise PermissionDenied
     messages.success(request, _("Flyer approved.") if approve else _("Sent to the graphic designer."))
-    if request.POST.get("next") == "queue":
-        return redirect("events:flyer_queue")
-    return redirect("events:detail", pk=event.pk)
+    return redirect("events:home")
 
 
 def _serve(request, obj, filename, public):
@@ -469,71 +467,6 @@ def flyer_file(request, pk):
     return _serve(request, flyer, flyer.original_name, public)
 
 
-# --- queues -----------------------------------------------------------------
-
-@reviewer_required
-def review_queue(request):
-    events = Event.objects.filter(status=EventStatus.SUBMITTED).select_related("church", "event_type")
-    changes = ChangeRequest.objects.filter(status=ChangeRequest.Status.PENDING).select_related(
-        "event", "event__church", "requested_by")
-    return render(request, "events/review_queue.html", {"events": events, "changes": changes})
-
-
-@login_required
-def flyer_queue(request):
-    if not request.user.can_review_flyers:
-        raise PermissionDenied
-    events = Event.objects.filter(flyer_status=FlyerStatus.PENDING).select_related("church").order_by("date")
-    return render(request, "events/flyer_queue.html", {"events": events})
-
-
-@login_required
-def designer_queue(request):
-    if not (request.user.is_designer or request.user.can_review_flyers):
-        raise PermissionDenied
-    events = Event.objects.filter(flyer_status=FlyerStatus.DESIGNER).select_related("church").order_by("date")
-    return render(request, "events/designer_queue.html", {"events": events})
-
-
-# --- regional dashboard -----------------------------------------------------
-
-@login_required
-def regional(request):
-    if not request.user.sees_all_churches:
-        raise PermissionDenied
-    quarter_id = request.GET.get("quarter")
-    quarter = Quarter.objects.filter(pk=quarter_id).first() if quarter_id else Quarter.current().next()
-    rows = []
-    for church in Church.objects.filter(is_active=True):
-        qs = Event.objects.filter(church=church, quarter=quarter)
-        counts = qs.aggregate(
-            total=Count("id", filter=~Q(status__in=[EventStatus.CANCELLED])),
-            draft=Count("id", filter=Q(status=EventStatus.DRAFT)),
-            submitted=Count("id", filter=Q(status=EventStatus.SUBMITTED)),
-            changes=Count("id", filter=Q(status=EventStatus.CHANGES)),
-            approved=Count("id", filter=Q(status=EventStatus.APPROVED)),
-            late=Count("id", filter=Q(is_late=True)),
-            flyers_ok=Count("id", filter=Q(flyer_status=FlyerStatus.APPROVED, status=EventStatus.APPROVED)),
-        )
-        sent = counts["submitted"] + counts["changes"] + counts["approved"]
-        if sent == 0:
-            state = "missing"
-        elif counts["late"]:
-            state = "late"
-        else:
-            state = "ok"
-        rows.append({"church": church, "state": state, **counts})
-    full_days = (Event.objects.filter(quarter=quarter, status__in=SLOT_STATUSES).values("date")
-                 .annotate(n=Count("id")).filter(n__gte=SiteSettings.load().max_events_per_day).order_by("date"))
-    overrides = Event.objects.filter(quarter=quarter, limit_override=True).select_related("church", "override_by")
-    exceptions = Event.objects.filter(quarter=quarter, exception_requested=True,
-                                      status=EventStatus.SUBMITTED).select_related("church")
-    return render(request, "events/regional.html", {
-        "quarter": quarter, "prev_q": quarter.previous(), "next_q": quarter.next(), "rows": rows,
-        "full_days": full_days, "overrides": overrides, "exceptions": exceptions,
-    })
-
-
 # --- calendar ---------------------------------------------------------------
 
 def _month_from_request(request):
@@ -547,18 +480,40 @@ def _month_from_request(request):
     return year, month
 
 
-def _calendar_context(year, month, events):
+def _calendar_context(year, month, events, public=False):
     by_day = {}
     for e in events:
         by_day.setdefault(e.date, []).append(e)
     weeks = []
-    for week in calendar.Calendar(firstweekday=6).monthdatescalendar(year, month):
-        weeks.append([{"date": d, "in_month": d.month == month, "events": by_day.get(d, [])} for d in week])
+    days = calendar.Calendar(firstweekday=6).monthdatescalendar(year, month)
+    extcal.sync_if_old()
+    others = {}
+    for x in extcal.events_between(days[0][0], days[-1][-1], public=public):
+        others.setdefault(x.date, []).append(x)
+    for week in days:
+        weeks.append([{"date": d, "in_month": d.month == month, "events": by_day.get(d, []),
+                       "others": others.get(d, [])} for d in week])
     first = datetime.date(year, month, 1)
     prev_m = (first - datetime.timedelta(days=1)).replace(day=1)
     next_m = (first + datetime.timedelta(days=32)).replace(day=1)
-    return {"weeks": weeks, "month": first, "prev_m": prev_m, "next_m": next_m, "today": timezone.localdate(),
+    today = timezone.localdate()
+    return {"weeks": weeks, "month": first, "prev_m": prev_m, "next_m": next_m, "today": today,
+            "months": _months_ahead(today, first), "public": public,
+            "other_calendars": sorted({x.calendar for rows in others.values() for x in rows}, key=lambda c: c.name),
+            "churches": Church.objects.filter(is_active=True),
             "max_per_day": SiteSettings.load().max_events_per_day}
+
+
+def _months_ahead(today, shown):
+    """This month and the next five, with how many approved events each has."""
+    months, first = [], today.replace(day=1)
+    for _i in range(6):
+        months.append(first)
+        first = (first + datetime.timedelta(days=32)).replace(day=1)
+    dates = Event.objects.filter(status=EventStatus.APPROVED, date__gte=months[0], date__lt=first).values_list(
+        "date", flat=True)
+    counts = Counter(d.replace(day=1) for d in dates)
+    return [{"date": m, "count": counts[m], "on": m == shown} for m in months]
 
 
 @login_required
@@ -569,7 +524,6 @@ def calendar_view(request):
     own_drafts = Q(status=EventStatus.DRAFT, church=user.church) if user.church_id else Q(pk__in=[])
     events = qs.filter(Q(status__in=SLOT_STATUSES) | own_drafts)
     ctx = _calendar_context(year, month, events)
-    ctx["churches"] = Church.objects.filter(is_active=True)
     ctx["slides"] = upcoming_slides(request)
     ctx["subscribe"] = ical.subscribe_links(request)
     return render(request, "events/calendar.html", ctx)
@@ -603,10 +557,7 @@ def public_calendar(request):
     year, month = _month_from_request(request)
     events = Event.objects.filter(date__year=year, date__month=month, status=EventStatus.APPROVED).select_related(
         "church", "event_type")
-    ctx = _calendar_context(year, month, events)
-    ctx["churches"] = Church.objects.filter(is_active=True)
-    ctx["public"] = True
-    ctx["list_events"] = events
+    ctx = _calendar_context(year, month, events, public=True)
     ctx["slides"] = upcoming_slides(request)
     ctx["subscribe"] = ical.subscribe_links(request)
     return render(request, "events/public_calendar.html", ctx)
@@ -645,6 +596,9 @@ def day_check(request):
             else _("(pending)"),
             "church": e.church.name, "time": e.start_time.strftime("%H:%M"),
         } for e in taken],
+        # Other calendars (services, holidays…) don't use up the day's spots, but it helps to know about them.
+        "others": [{"title": x.title, "time": x.start_time.strftime("%H:%M") if x.start_time else ""}
+                   for x in extcal.events_between(date, date)[:5]],
     })
 
 
@@ -663,7 +617,10 @@ def notification_open(request, pk):
     note.is_read = True
     note.save(update_fields=["is_read"])
     if note.event_id:
-        return redirect("events:detail", pk=note.event_id)
+        if services.can_view(request.user, note.event):
+            return redirect("events:detail", pk=note.event_id)
+        if note.event.status == EventStatus.APPROVED:
+            return redirect("events:public_event", pk=note.event_id)
     return redirect("events:notifications")
 
 
@@ -672,7 +629,7 @@ def notification_open(request, pk):
 @manager_required
 def settings_home(request):
     site = SiteSettings.load()
-    form = SiteSettingsForm(request.POST or None, instance=site)
+    form = SiteSettingsForm(request.POST or None, request.FILES or None, instance=site)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, _("Settings saved."))
@@ -682,6 +639,8 @@ def settings_home(request):
     return render(request, "events/settings.html", {
         "form": form, "churches": Church.objects.annotate(n_users=Count("users")),
         "types": EventType.objects.all(), "quarters": quarters, "site": site,
+        "templates": EventTemplate.objects.select_related("church"),
+        "calendars": ExternalCalendar.objects.all(),
     })
 
 
@@ -705,8 +664,8 @@ def event_type_edit(request, pk=None):
         form.save()
         messages.success(request, _("Event type saved."))
         return redirect("events:settings")
-    return render(request, "events/simple_form.html", {
-        "form": form, "title": _("Edit event type") if obj else _("Add an event type")})
+    return render(request, "events/type_form.html", {
+        "form": form, "icons": EVENT_ICONS, "title": _("Edit event type") if obj else _("Add an event type")})
 
 
 @manager_required
@@ -822,34 +781,6 @@ def report_photo_delete(request, pk):
     photo.delete()
     messages.success(request, _("Photo removed."))
     return redirect("events:report_edit", pk=event.pk)
-
-
-REPORT_TOTAL_FIELDS = ["members_attended", "supporters_attended", "members_supporting", "fruits", "bible_studies",
-                       "invites", "cost"]
-
-
-@login_required
-def post_reports(request):
-    user = request.user
-    quarter_id = request.GET.get("quarter")
-    quarter = Quarter.objects.filter(pk=quarter_id).first() if quarter_id else Quarter.current()
-    today = timezone.localdate()
-    events = Event.objects.filter(quarter=quarter, status=EventStatus.APPROVED, date__lte=today).select_related(
-        "church", "event_type").order_by("-date")
-    if not user.sees_all_churches:
-        events = events.filter(church=user.church)
-    church_id = request.GET.get("church")
-    if church_id and user.sees_all_churches:
-        events = events.filter(church_id=church_id)
-    reports = {r.event_id: r for r in EventReport.objects.filter(event__in=events)}
-    rows = [(e, reports.get(e.pk)) for e in events]
-    sent = [r for e, r in rows if r and r.status == EventReport.Status.SUBMITTED]
-    totals = {f: sum(getattr(r, f) for r in sent) for f in REPORT_TOTAL_FIELDS}
-    return render(request, "events/post_reports.html", {
-        "quarter": quarter, "prev_q": quarter.previous(), "next_q": quarter.next(), "rows": rows,
-        "totals": totals, "sent_count": len(sent), "missing_count": len(rows) - len(sent),
-        "churches": Church.objects.all() if user.sees_all_churches else None, "church_id": church_id,
-    })
 
 
 @manager_required

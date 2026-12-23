@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
 <p><a href="{% url 'events:detail' event.pk %}">‹ {{ event.title }}</a></p>
-<h1>{% icon "file" %}{% translate "Post-event report" %}</h1>
+<h1>{% icon "file" %}{% translate "How did it go?" %}</h1>
 <p class="muted">{{ event.title }} · {{ event.church }} · {{ event.date|date:"j F Y" }}</p>
 {% if report.review_comment %}<div class="msg warning"><strong>{% translate "Corrections requested" %}:</strong> {{ report.review_comment }}</div>{% endif %}
 <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}

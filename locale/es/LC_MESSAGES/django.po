@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-20 13:38-0400\n"
+"POT-Creation-Date: 2026-12-23 18:50-0400\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -113,36 +113,56 @@ msgstr "Encargado(a) regional de eventos"
 msgid "Overseer"
 msgstr "Supervisor (Overseer)"
 
-#: accounts/models.py:11 events/models.py:282
+#: accounts/models.py:11 events/models.py:337
 msgid "Graphic Designer"
 msgstr "Diseñador(a) gráfico(a)"
 
 #: accounts/models.py:12
+msgid "Media Team"
+msgstr "Equipo de medios"
+
+#: accounts/models.py:13
+msgid "Funds / Sponsorship"
+msgstr "Fondos / Patrocinio"
+
+#: accounts/models.py:14
 msgid "Tech Admin"
 msgstr "Administrador técnico"
 
-#: accounts/models.py:20
+#: accounts/models.py:22
 msgid "role"
 msgstr "rol"
 
-#: accounts/models.py:22 events/forms.py:29 events/forms.py:143
-#: events/models.py:23 events/models.py:194
+#: accounts/models.py:24 events/forms.py:57 events/models.py:23
+#: events/models.py:222
 msgid "church"
 msgstr "iglesia"
 
-#: accounts/models.py:25
+#: accounts/models.py:27
 msgid "phone"
 msgstr "teléfono"
 
-#: accounts/models.py:26
+#: accounts/models.py:28
 msgid "language"
 msgstr "idioma"
 
-#: accounts/models.py:28
+#: accounts/models.py:30
+msgid "also makes flyers and invitations"
+msgstr "también hace flyers e invitaciones"
+
+#: accounts/models.py:31
+msgid "also in the media team"
+msgstr "también está en el equipo de medios"
+
+#: accounts/models.py:32
+msgid "also in charge of funds (patrocinio)"
+msgstr "también está a cargo de los fondos (patrocinio)"
+
+#: accounts/models.py:34
 msgid "can manage users and settings"
 msgstr "puede administrar usuarios y configuración"
 
-#: accounts/models.py:29
+#: accounts/models.py:35
 msgid "Lets this person add users and churches and change settings."
 msgstr ""
 "Permite a esta persona agregar usuarios e iglesias y cambiar la "
@@ -169,11 +189,11 @@ msgid "Welcome! Next, add the churches' users in “Users”."
 msgstr ""
 "¡Bienvenido! Ahora agregue los usuarios de las iglesias en “Usuarios”."
 
-#: config/settings.py:123
+#: config/settings.py:124
 msgid "Spanish"
 msgstr "Español"
 
-#: config/settings.py:123
+#: config/settings.py:124
 msgid "English"
 msgstr "Inglés"
 
@@ -198,44 +218,135 @@ msgstr ""
 "Este día está LLENO en la región. Por favor elija otra fecha (o pida una "
 "excepción)."
 
-#: events/forms.py:55 events/forms.py:100
+#: events/extcal.py:42 events/forms.py:188
+msgid "The link must start with https:// or webcal://."
+msgstr "El enlace debe empezar con https:// o webcal://."
+
+#: events/extcal.py:48
+#, python-format
+msgid ""
+"The calendar could not be opened (%(error)s). Copy its iCal link again."
+msgstr ""
+"No se pudo abrir el calendario (%(error)s). Copie otra vez su enlace iCal."
+
+#: events/extcal.py:51
+msgid "This calendar is too big."
+msgstr "Este calendario es demasiado grande."
+
+#: events/extcal.py:53
+msgid ""
+"This link is not a calendar. In Google Calendar, copy the “iCal format” "
+"address."
+msgstr ""
+"Este enlace no es un calendario. En Google Calendar, copie la dirección en "
+"“formato iCal”."
+
+#: events/extcal.py:75
+msgid "This calendar could not be read."
+msgstr "No se pudo leer este calendario."
+
+#: events/forms.py:48
+msgid "One of the extra dates is not right."
+msgstr "Una de las fechas adicionales no es correcta."
+
+#: events/forms.py:50
+msgid "One of the extra dates has already passed."
+msgstr "Una de las fechas adicionales ya pasó."
+
+#: events/forms.py:52
+msgid "Add up to 20 extra dates at a time."
+msgstr "Agregue hasta 20 fechas adicionales a la vez."
+
+#: events/forms.py:60 events/models.py:246
+msgid "what do you need from them?"
+msgstr "¿Qué necesitan de ellos?"
+
+#: events/forms.py:61
+msgid "same event on more days"
+msgstr "el mismo evento en más días"
+
+#: events/forms.py:62
+msgid "flyer (picture or PDF)"
+msgstr "flyer (imagen o PDF)"
+
+#: events/forms.py:63
+msgid "why do you need this day?"
+msgstr "¿Por qué necesitan este día?"
+
+#: events/forms.py:98 events/forms.py:210
 msgid "This date has already passed."
 msgstr "Esta fecha ya pasó."
 
-#: events/forms.py:62
+#: events/forms.py:112
 msgid "The end time must be after the start time."
 msgstr "La hora de fin debe ser después de la hora de inicio."
 
-#: events/forms.py:64
+#: events/forms.py:114
 msgid "Tell the other churches what help you need."
 msgstr "Diga a las otras iglesias qué ayuda necesita."
 
-#: events/forms.py:69
-msgid "Flyer (picture or PDF)"
-msgstr "Flyer (imagen o PDF)"
+#: events/forms.py:116
+msgid "Say what the money is for."
+msgstr "Diga para qué es el dinero."
 
-#: events/forms.py:74 events/forms.py:264
+#: events/forms.py:118
+msgid "Pick at least one."
+msgstr "Elija al menos uno."
+
+#: events/forms.py:124 events/forms.py:362
 msgid "Please upload a picture (JPG, PNG) or a PDF."
 msgstr "Por favor suba una imagen (JPG, PNG) o un PDF."
 
-#: events/forms.py:76 events/forms.py:266
+#: events/forms.py:126 events/forms.py:146 events/forms.py:364
 #, python-format
 msgid "The file is too big (max %(mb)s MB)."
 msgstr "El archivo es muy grande (máximo %(mb)s MB)."
 
-#: events/forms.py:78
+#: events/forms.py:128
 msgid "This picture could not be opened. Please try another file."
 msgstr "No se pudo abrir esta imagen. Por favor pruebe con otro archivo."
 
-#: events/forms.py:98
+#: events/forms.py:133
+msgid "Flyer (picture or PDF)"
+msgstr "Flyer (imagen o PDF)"
+
+#: events/forms.py:144
+msgid "Please upload a PDF, Word, Excel or picture file."
+msgstr "Por favor suba un archivo PDF, Word, Excel o una imagen."
+
+#: events/forms.py:151
+msgid "the form (PDF, Word…)"
+msgstr "el formulario (PDF, Word…)"
+
+#: events/forms.py:152
+msgid "or a link to an online form"
+msgstr "o un enlace a un formulario en línea"
+
+#: events/forms.py:153 events/forms.py:175
+msgid "note for the church"
+msgstr "nota para la iglesia"
+
+#: events/forms.py:161
+msgid "Upload the form or paste its link."
+msgstr "Suba el formulario o pegue su enlace."
+
+#: events/forms.py:166
+msgid "the filled-in form"
+msgstr "el formulario lleno"
+
+#: events/forms.py:173
+msgid "amount approved (RD$)"
+msgstr "monto aprobado (RD$)"
+
+#: events/forms.py:208
 msgid "Choose what you want to change, or tick “cancel this event”."
 msgstr "Elija qué quiere cambiar, o marque “cancelar este evento”."
 
-#: events/forms.py:128
+#: events/forms.py:244
 msgid "Must be at least 1."
 msgstr "Debe ser al menos 1."
 
-#: events/forms.py:130
+#: events/forms.py:246
 msgid ""
 "The final deadline must be the same as or closer to the event than the due "
 "date."
@@ -243,37 +354,11 @@ msgstr ""
 "La fecha límite final debe ser igual o más cerca del evento que la fecha de "
 "entrega."
 
-#: events/forms.py:142
-msgid "Quarter"
-msgstr "Trimestre"
-
-#: events/forms.py:144 templates/events/event_list.html:20
-#: templates/events/post_reports.html:10
-msgid "All churches"
-msgstr "Todas las iglesias"
-
-#: events/forms.py:145 events/models.py:197
-msgid "type of event"
-msgstr "tipo de evento"
-
-#: events/forms.py:146
-msgid "All types"
-msgstr "Todos los tipos"
-
-#: events/forms.py:147 events/reports.py:43 events/reports.py:114
-#: templates/events/reports.html:14
-msgid "Status"
-msgstr "Estado"
-
-#: events/forms.py:153
-msgid "All (except drafts)"
-msgstr "Todos (menos borradores)"
-
-#: events/forms.py:161 events/models.py:69
+#: events/forms.py:259 events/models.py:79
 msgid "email password"
 msgstr "contraseña del correo"
 
-#: events/forms.py:162
+#: events/forms.py:260
 msgid ""
 "For Gmail, use an “app password”, not the normal password. Leave empty to "
 "keep the saved one."
@@ -281,51 +366,51 @@ msgstr ""
 "Para Gmail, use una “contraseña de aplicación”, no la contraseña normal. "
 "Déjelo vacío para mantener la guardada."
 
-#: events/forms.py:173
+#: events/forms.py:271
 msgid "Enter the email to send from before turning email on."
 msgstr "Escriba el correo desde el que se enviará antes de activar el correo."
 
-#: events/forms.py:206 events/reports.py:145
+#: events/forms.py:304 events/models.py:215 events/reports.py:222
 #: templates/events/report_form.html:30
 msgid "Photos"
 msgstr "Fotos"
 
-#: events/forms.py:222
+#: events/forms.py:320
 #, python-format
 msgid "You can pick several photos at once (up to %(n)s in total)."
 msgstr "Puede elegir varias fotos a la vez (hasta %(n)s en total)."
 
-#: events/forms.py:239
+#: events/forms.py:337
 #, python-format
 msgid "Too many photos (max %(n)s)."
 msgstr "Demasiadas fotos (máximo %(n)s)."
 
-#: events/forms.py:242 events/forms.py:247
+#: events/forms.py:340 events/forms.py:345
 #, python-format
 msgid "“%(name)s” is not a photo."
 msgstr "“%(name)s” no es una foto."
 
-#: events/forms.py:244
+#: events/forms.py:342
 #, python-format
 msgid "“%(name)s” is too big (max %(mb)s MB)."
 msgstr "“%(name)s” es muy grande (máximo %(mb)s MB)."
 
-#: events/forms.py:252
+#: events/forms.py:350
 msgid "remove the logo"
 msgstr "quitar el logo"
 
-#: events/management/commands/send_reminders.py:57
+#: events/management/commands/send_reminders.py:58
 #, python-format
 msgid "Reminder for %(church)s: events for %(q)s must be sent by %(d)s."
 msgstr ""
 "Recordatorio para %(church)s: los eventos de %(q)s deben enviarse antes del "
 "%(d)s."
 
-#: events/management/commands/send_reminders.py:60
+#: events/management/commands/send_reminders.py:61
 msgid "Your church has not sent any events yet."
 msgstr "Su iglesia todavía no ha enviado ningún evento."
 
-#: events/management/commands/send_reminders.py:62
+#: events/management/commands/send_reminders.py:63
 #, python-format
 msgid ""
 "You have %(n)s event(s) still in draft — remember to press “Send for "
@@ -334,12 +419,12 @@ msgstr ""
 "Tiene %(n)s evento(s) todavía en borrador — recuerde presionar “Enviar para "
 "aprobación”."
 
-#: events/management/commands/send_reminders.py:67
+#: events/management/commands/send_reminders.py:68
 #, python-format
 msgid "Reminder: events due %(d)s"
 msgstr "Recordatorio: eventos para el %(d)s"
 
-#: events/management/commands/send_reminders.py:89
+#: events/management/commands/send_reminders.py:90
 #, python-format
 msgid ""
 "The flyer for “%(title)s” (%(date)s) is due today. Please upload it in the "
@@ -348,17 +433,17 @@ msgstr ""
 "El flyer de “%(title)s” (%(date)s) debe entregarse hoy. Por favor súbalo en "
 "la aplicación."
 
-#: events/management/commands/send_reminders.py:90
+#: events/management/commands/send_reminders.py:91
 #, python-format
 msgid "LAST DAY: the flyer for “%(title)s” (%(date)s) must be uploaded today."
 msgstr "ÚLTIMO DÍA: el flyer de “%(title)s” (%(date)s) debe subirse hoy."
 
-#: events/management/commands/send_reminders.py:93
+#: events/management/commands/send_reminders.py:94
 #, python-format
 msgid "Flyer reminder: %(title)s"
 msgstr "Recordatorio de flyer: %(title)s"
 
-#: events/management/commands/send_reminders.py:113
+#: events/management/commands/send_reminders.py:114
 #, python-format
 msgid ""
 "Please send the post-event report for “%(title)s” (%(date)s): attendance, "
@@ -367,20 +452,20 @@ msgstr ""
 "Por favor envíe el informe del evento “%(title)s” (%(date)s): asistencia, "
 "invitaciones, costo, la fragancia y fotos."
 
-#: events/management/commands/send_reminders.py:115
+#: events/management/commands/send_reminders.py:116
 #, python-format
 msgid "Post-event report: %(title)s"
 msgstr "Informe del evento: %(title)s"
 
-#: events/models.py:17
+#: events/models.py:17 events/models.py:556
 msgid "name"
 msgstr "nombre"
 
-#: events/models.py:18
+#: events/models.py:18 events/models.py:558
 msgid "calendar color"
 msgstr "color en el calendario"
 
-#: events/models.py:19 events/models.py:37
+#: events/models.py:19 events/models.py:38 events/models.py:560
 msgid "active"
 msgstr "activo"
 
@@ -408,31 +493,51 @@ msgstr ""
 "Agrega miembros que apoyaron, frutos y estudios bíblicos al informe del "
 "evento."
 
-#: events/models.py:41
+#: events/models.py:37
+msgid "icon"
+msgstr "ícono"
+
+#: events/models.py:42
 msgid "event type"
 msgstr "tipo de evento"
 
+#: events/models.py:49
+msgid "Every month"
+msgstr "Cada mes"
+
 #: events/models.py:50
+msgid "Every quarter (3 months)"
+msgstr "Cada trimestre (3 meses)"
+
+#: events/models.py:51
+msgid "Every year"
+msgstr "Cada año"
+
+#: events/models.py:58
+msgid "churches send their events"
+msgstr "las iglesias envían sus eventos"
+
+#: events/models.py:60
 msgid "maximum events per day (whole region)"
 msgstr "máximo de eventos por día (toda la región)"
 
-#: events/models.py:51
+#: events/models.py:61
 msgid "flyer due (days before event)"
 msgstr "entrega del flyer (días antes del evento)"
 
-#: events/models.py:52
+#: events/models.py:62
 msgid "flyer final deadline (days before event)"
 msgstr "fecha límite final del flyer (días antes del evento)"
 
-#: events/models.py:54
-msgid "quarter submissions due (days before quarter starts)"
-msgstr "entrega del trimestre (días antes de que empiece)"
+#: events/models.py:64
+msgid "events are due (days before the period starts)"
+msgstr "fecha límite (días antes de que empiece el período)"
 
-#: events/models.py:57
+#: events/models.py:67
 msgid "approve the designer's fixed flyer automatically"
 msgstr "aprobar automáticamente el flyer corregido por el diseñador"
 
-#: events/models.py:58
+#: events/models.py:68
 msgid ""
 "If off, the Overseer or Regional Events Rep gives the final OK after the "
 "designer uploads the fix."
@@ -440,397 +545,517 @@ msgstr ""
 "Si está apagado, el Supervisor o el Encargado regional da el visto bueno "
 "final después de que el diseñador suba la corrección."
 
-#: events/models.py:62
+#: events/models.py:72
 msgid "send emails"
 msgstr "enviar correos"
 
-#: events/models.py:63
+#: events/models.py:73
 msgid "send from this email"
 msgstr "enviar desde este correo"
 
-#: events/models.py:64
+#: events/models.py:74
 msgid "For example the Regional Events Rep's email."
 msgstr "Por ejemplo, el correo del Encargado regional de eventos."
 
-#: events/models.py:65
+#: events/models.py:75
 msgid "email server"
 msgstr "servidor de correo"
 
-#: events/models.py:66
+#: events/models.py:76
 msgid "email server port"
 msgstr "puerto del servidor de correo"
 
-#: events/models.py:67
+#: events/models.py:77
 msgid "email username"
 msgstr "usuario del correo"
 
-#: events/models.py:68
+#: events/models.py:78
 msgid "Usually the same email address."
 msgstr "Normalmente es el mismo correo."
 
-#: events/models.py:70
+#: events/models.py:80
 msgid "For Gmail, use an “app password”, not the normal password."
 msgstr ""
 "Para Gmail, use una “contraseña de aplicación”, no la contraseña normal."
 
-#: events/models.py:71
+#: events/models.py:81
 msgid "send deadline reminders"
 msgstr "enviar recordatorios de fechas límite"
 
-#: events/models.py:72
+#: events/models.py:82
 msgid "Quarter deadline and flyer deadline reminders."
 msgstr "Recordatorios de la fecha límite del trimestre y de los flyers."
 
-#: events/models.py:73
+#: events/models.py:83
 msgid "also email every notification"
 msgstr "enviar también cada notificación por correo"
 
-#: events/models.py:74
+#: events/models.py:84
 msgid "Approvals, changes, flyers… (only to people with an email)."
 msgstr "Aprobaciones, cambios, flyers… (solo a quienes tengan correo)."
 
-#: events/models.py:76
+#: events/models.py:86
+msgid "sponsorship form (patrocinio)"
+msgstr "formulario de patrocinio"
+
+#: events/models.py:91
 msgid "app name"
 msgstr "nombre de la aplicación"
 
-#: events/models.py:77
+#: events/models.py:92
 msgid "For example: Eventos Región Norte. Leave empty for “Church Events”."
 msgstr ""
 "Por ejemplo: Eventos Región Norte. Déjelo vacío para usar “Eventos de la "
 "Iglesia”."
 
-#: events/models.py:78
+#: events/models.py:93
 msgid "logo"
 msgstr "logo"
 
-#: events/models.py:79
+#: events/models.py:94
 msgid "A square picture works best (PNG or JPG)."
 msgstr "Una imagen cuadrada funciona mejor (PNG o JPG)."
 
-#: events/models.py:80
+#: events/models.py:95
 msgid "main color"
 msgstr "color principal"
 
-#: events/models.py:82
+#: events/models.py:97
 msgid "app address"
 msgstr "dirección de la aplicación"
 
-#: events/models.py:83
+#: events/models.py:98
 msgid "Used for links in emails, e.g. https://zima.your-tailnet.ts.net"
 msgstr ""
 "Se usa para los enlaces en los correos, ej. https://zima.your-tailnet.ts.net"
 
-#: events/models.py:86 events/models.py:87
+#: events/models.py:101 events/models.py:102
 msgid "settings"
 msgstr "configuración"
 
-#: events/models.py:114
+#: events/models.py:129
 msgid "submission deadline"
 msgstr "fecha límite de entrega"
 
-#: events/models.py:174
+#: events/models.py:189
 msgid "Draft (not sent yet)"
 msgstr "Borrador (no enviado)"
 
-#: events/models.py:175 templates/events/review_queue.html:3
+#: events/models.py:190
 msgid "Waiting for approval"
 msgstr "Esperando aprobación"
 
-#: events/models.py:176
+#: events/models.py:191
 msgid "Changes requested"
 msgstr "Se pidieron cambios"
 
-#: events/models.py:177 events/models.py:305 templates/events/regional.html:10
+#: events/models.py:192 events/models.py:360 events/services.py:702
+#: templates/events/_funds.html:6
 msgid "Approved"
 msgstr "Aprobado"
 
-#: events/models.py:178 events/models.py:306
+#: events/models.py:193 events/models.py:361
 msgid "Declined"
 msgstr "Rechazado"
 
-#: events/models.py:179
+#: events/models.py:194
 msgid "Cancelled"
 msgstr "Cancelado"
 
-#: events/models.py:187
+#: events/models.py:202
 msgid "No flyer yet"
 msgstr "Sin flyer"
 
-#: events/models.py:188
+#: events/models.py:203
 msgid "Waiting for flyer review"
 msgstr "Esperando revisión del flyer"
 
-#: events/models.py:189
+#: events/models.py:204
 msgid "With the designer"
 msgstr "Con el diseñador"
 
-#: events/models.py:190 templates/events/event_detail.html:16
+#: events/models.py:205
 msgid "Flyer approved"
 msgstr "Flyer aprobado"
 
-#: events/models.py:196
+#: events/models.py:209
+msgid "We have it, or will upload it"
+msgstr "Lo tenemos, o lo subiremos"
+
+#: events/models.py:210
+msgid "Please make it for us"
+msgstr "Por favor háganlo por nosotros"
+
+#: events/models.py:211 templates/events/event_detail.html:167
+msgid "Not needed"
+msgstr "No hace falta"
+
+#: events/models.py:216
+msgid "Video"
+msgstr "Video"
+
+#: events/models.py:217
+msgid "Live stream"
+msgstr "Transmisión en vivo"
+
+#: events/models.py:218
+msgid "Sound and projector"
+msgstr "Sonido y proyector"
+
+#: events/models.py:224
 msgid "event name"
 msgstr "nombre del evento"
 
-#: events/models.py:198
+#: events/models.py:225
+msgid "type of event"
+msgstr "tipo de evento"
+
+#: events/models.py:226
 msgid "date"
 msgstr "fecha"
 
-#: events/models.py:199
+#: events/models.py:227
 msgid "starts at"
 msgstr "empieza a las"
 
-#: events/models.py:200
+#: events/models.py:228
 msgid "ends at"
 msgstr "termina a las"
 
-#: events/models.py:201
+#: events/models.py:229
 msgid "place / address"
 msgstr "lugar / dirección"
 
-#: events/models.py:202
+#: events/models.py:230
 msgid "description"
 msgstr "descripción"
 
-#: events/models.py:203
+#: events/models.py:231
 msgid "contact person"
 msgstr "persona de contacto"
 
-#: events/models.py:204
+#: events/models.py:232
 msgid "contact phone"
 msgstr "teléfono de contacto"
 
-#: events/models.py:205
+#: events/models.py:233
 msgid "we need help from other churches"
 msgstr "necesitamos ayuda de otras iglesias"
 
-#: events/models.py:206
+#: events/models.py:234
 msgid "what help do you need?"
 msgstr "¿qué ayuda necesitan?"
 
-#: events/models.py:207
+#: events/models.py:235
 msgid "expected attendance"
 msgstr "asistencia esperada"
 
-#: events/models.py:281 events/reports.py:42 events/reports.py:114
-#: events/reports.py:143 templates/accounts/user_list.html:5
-#: templates/events/regional.html:10 templates/events/reports.html:14
+#: events/models.py:238
+msgid "flyer or invitation"
+msgstr "flyer o invitación"
+
+#: events/models.py:240
+msgid "what should it say or look like?"
+msgstr "¿Qué debe decir o cómo debe verse?"
+
+#: events/models.py:241
+msgid "we need funds (patrocinio)"
+msgstr "necesitamos fondos (patrocinio)"
+
+#: events/models.py:242
+msgid "about how much? (RD$)"
+msgstr "¿Cuánto, más o menos? (RD$)"
+
+#: events/models.py:244
+msgid "what is it for?"
+msgstr "¿Para qué es?"
+
+#: events/models.py:245
+msgid "we need the media team"
+msgstr "necesitamos al equipo de medios"
+
+#: events/models.py:247
+msgid "anything they should know?"
+msgstr "¿Algo que deban saber?"
+
+#: events/models.py:336 events/reports.py:76 events/reports.py:191
+#: events/reports.py:209 events/reports.py:220
+#: templates/accounts/user_list.html:5 templates/events/results.html:9
+#: templates/events/results.html:29
 msgid "Church"
 msgstr "Iglesia"
 
-#: events/models.py:304 templates/events/regional.html:10
+#: events/models.py:359
 msgid "Waiting"
 msgstr "Esperando"
 
-#: events/models.py:309
+#: events/models.py:364
 msgid "cancel this event"
 msgstr "cancelar este evento"
 
-#: events/models.py:310
+#: events/models.py:365
 msgid "new date"
 msgstr "nueva fecha"
 
-#: events/models.py:311
+#: events/models.py:366
 msgid "new start time"
 msgstr "nueva hora de inicio"
 
-#: events/models.py:312
+#: events/models.py:367
 msgid "new end time"
 msgstr "nueva hora de fin"
 
-#: events/models.py:313
+#: events/models.py:368
 msgid "new place / address"
 msgstr "nuevo lugar / dirección"
 
-#: events/models.py:314
+#: events/models.py:369
 msgid "why is this change needed?"
 msgstr "¿por qué se necesita este cambio?"
 
-#: events/models.py:372 templates/events/event_detail.html:183
+#: events/models.py:427 templates/events/event_detail.html:123
 msgid "Report not sent yet"
 msgstr "Informe no enviado"
 
-#: events/models.py:373 templates/events/event_detail.html:183
-#: templates/events/post_reports.html:18
+#: events/models.py:428 templates/events/event_detail.html:123
 msgid "Report sent"
 msgstr "Informe enviado"
 
-#: events/models.py:376
+#: events/models.py:431
 msgid "Church of God members who attended"
 msgstr "Miembros de la Iglesia de Dios que asistieron"
 
-#: events/models.py:377
+#: events/models.py:432
 msgid "supporters from other churches"
 msgstr "apoyo de otras iglesias (personas)"
 
-#: events/models.py:378
+#: events/models.py:433
 msgid "which churches came to support?"
 msgstr "¿Qué iglesias vinieron a apoyar?"
 
-#: events/models.py:382
+#: events/models.py:437
 msgid "members who supported"
 msgstr "miembros que apoyaron"
 
-#: events/models.py:383
+#: events/models.py:438
 msgid "People who helped run the event: teaching, back office…"
 msgstr "Personas que ayudaron en el evento: enseñando, apoyo logístico…"
 
-#: events/models.py:384 templates/events/_report_stats.html:7
+#: events/models.py:439 templates/events/_report_stats.html:7
+#: templates/events/results.html:19
 msgid "fruits"
 msgstr "frutos"
 
-#: events/models.py:385 events/reports.py:144
-#: templates/events/_report_stats.html:8
+#: events/models.py:440 events/reports.py:210 events/reports.py:221
+#: templates/events/_report_stats.html:8 templates/events/results.html:20
+#: templates/events/results.html:29
 msgid "Bible studies"
 msgstr "Estudios bíblicos"
 
-#: events/models.py:386 templates/events/_report_stats.html:10
+#: events/models.py:441 templates/events/_report_stats.html:10
+#: templates/events/results.html:21
 msgid "invites"
 msgstr "invitaciones"
 
-#: events/models.py:386
+#: events/models.py:441
 msgid "People who were invited."
 msgstr "Personas que fueron invitadas."
 
-#: events/models.py:387
+#: events/models.py:442
 msgid "cost of the event (RD$)"
 msgstr "costo del evento (RD$)"
 
-#: events/models.py:388
+#: events/models.py:443
 msgid "fragrance"
 msgstr "fragancia"
 
-#: events/models.py:389
+#: events/models.py:444
 msgid "Testimonies, or something nice that happened."
 msgstr "Testimonios, o algo bonito que pasó."
 
-#: events/reports.py:42 events/reports.py:114 events/reports.py:143
-#: templates/events/reports.html:14
+#: events/models.py:487 events/reports.py:78 events/tasks.py:137
+#: templates/events/_media.html:3
+msgid "Media team"
+msgstr "Equipo de medios"
+
+#: events/models.py:488 events/reports.py:78 events/tasks.py:139
+#: templates/events/_funds.html:3 templates/events/event_form.html:86
+msgid "Funds (patrocinio)"
+msgstr "Fondos (patrocinio)"
+
+#: events/models.py:491
+msgid "Waiting for the team"
+msgstr "Esperando al equipo"
+
+#: events/models.py:492
+msgid "Form ready to fill in"
+msgstr "Formulario listo para llenar"
+
+#: events/models.py:493
+msgid "Form sent back, waiting for an answer"
+msgstr "Formulario devuelto, esperando respuesta"
+
+#: events/models.py:494
+msgid "Confirmed"
+msgstr "Confirmado"
+
+#: events/models.py:495 templates/events/_funds.html:38
+msgid "Not possible"
+msgstr "No es posible"
+
+#: events/models.py:540
+msgid "template name"
+msgstr "nombre de la plantilla"
+
+#: events/models.py:557
+msgid "calendar link (iCal)"
+msgstr "enlace del calendario (iCal)"
+
+#: events/models.py:559
+msgid "also show on the public calendar"
+msgstr "mostrar también en el calendario público"
+
+#: events/reports.py:76 events/reports.py:191 events/reports.py:209
+#: events/reports.py:220
 msgid "Date"
 msgstr "Fecha"
 
-#: events/reports.py:42 events/reports.py:114
+#: events/reports.py:76 events/reports.py:191
 msgid "Time"
 msgstr "Hora"
 
-#: events/reports.py:42 events/reports.py:114 events/reports.py:143
-#: templates/events/designer_queue.html:6 templates/events/reports.html:14
+#: events/reports.py:76 events/reports.py:191 events/reports.py:209
+#: events/reports.py:220
 msgid "Event"
 msgstr "Evento"
 
-#: events/reports.py:42 events/reports.py:114 events/reports.py:143
-#: templates/events/reports.html:14
+#: events/reports.py:76 events/reports.py:191 events/reports.py:220
 msgid "Type"
 msgstr "Tipo"
 
-#: events/reports.py:42 events/reports.py:114
+#: events/reports.py:76 events/reports.py:191
 msgid "Place"
 msgstr "Lugar"
 
-#: events/reports.py:42 events/reports.py:114
+#: events/reports.py:76 events/reports.py:191
 msgid "Contact"
 msgstr "Contacto"
 
-#: events/reports.py:42
+#: events/reports.py:76
 msgid "Phone"
 msgstr "Teléfono"
 
-#: events/reports.py:43 events/reports.py:115
-#: templates/events/event_detail.html:141 templates/events/reports.html:14
+#: events/reports.py:77 events/reports.py:192
+msgid "Status"
+msgstr "Estado"
+
+#: events/reports.py:77 events/reports.py:192 events/services.py:705
 msgid "Flyer"
 msgstr "Flyer"
 
-#: events/reports.py:43
+#: events/reports.py:77
 msgid "Late"
 msgstr "Tarde"
 
-#: events/reports.py:43
+#: events/reports.py:77
 msgid "Exception"
 msgstr "Excepción"
 
-#: events/reports.py:43
+#: events/reports.py:77
 msgid "Approved / reviewed by"
 msgstr "Aprobado / revisado por"
 
-#: events/reports.py:43
+#: events/reports.py:77
 msgid "Help needed"
 msgstr "Ayuda necesaria"
 
-#: events/reports.py:51
+#: events/reports.py:86
+msgid "Requested"
+msgstr "Solicitado"
+
+#: events/reports.py:101
 msgid "Yes"
 msgstr "Sí"
 
-#: events/reports.py:75 events/reports.py:129
+#: events/reports.py:122 events/reports.py:181
 msgid "Events report"
 msgstr "Informe de eventos"
 
-#: events/reports.py:77 events/reports.py:130
+#: events/reports.py:124 events/reports.py:182
 msgid "Downloaded"
 msgstr "Descargado"
 
-#: events/reports.py:131
+#: events/reports.py:183
 #, python-format
 msgid "%(n)s events"
 msgstr "%(n)s eventos"
 
-#: events/reports.py:133 templates/events/reports.html:16
+#: events/reports.py:194
 msgid "No events match these filters."
 msgstr "Ningún evento coincide con estos filtros."
 
-#: events/reports.py:142 templates/base.html:52
-msgid "After the event"
-msgstr "Después del evento"
-
-#: events/reports.py:143
-msgid "Report"
-msgstr "Informe"
-
-#: events/reports.py:143
-msgid "Members"
-msgstr "Miembros"
-
-#: events/reports.py:143
-msgid "Supporters"
-msgstr "Apoyo"
-
-#: events/reports.py:144
-msgid "Supporting churches"
-msgstr "Iglesias que apoyaron"
-
-#: events/reports.py:144
-msgid "Members who supported"
-msgstr "Miembros que apoyaron"
-
-#: events/reports.py:144
-msgid "Fruits"
-msgstr "Frutos"
-
-#: events/reports.py:144 templates/events/report_form.html:24
-msgid "Invites"
-msgstr "Invitaciones"
-
-#: events/reports.py:145
-msgid "Cost (RD$)"
-msgstr "Costo (RD$)"
-
-#: events/reports.py:145 templates/events/event_detail.html:188
-#: templates/events/report_form.html:28
-msgid "Fragrance"
-msgstr "Fragancia"
-
-#: events/reports.py:160
-msgid "Not sent"
-msgstr "No enviado"
-
-#: events/reports.py:166 templates/events/regional.html:14
-msgid "Sent"
-msgstr "Enviado"
-
-#: events/reports.py:172
+#: events/reports.py:206 events/reports.py:244
 msgid "Total"
 msgstr "Total"
 
-#: events/services.py:151
+#: events/reports.py:208 events/services.py:714 templates/base.html:49
+#: templates/events/event_detail.html:122 templates/events/report_form.html:18
+#: templates/events/results.html:3
+msgid "Results"
+msgstr "Resultados"
+
+#: events/reports.py:209 events/reports.py:220
+msgid "Members"
+msgstr "Miembros"
+
+#: events/reports.py:209 events/reports.py:220
+msgid "Supporters"
+msgstr "Apoyo"
+
+#: events/reports.py:209 events/reports.py:221
+msgid "Members who supported"
+msgstr "Miembros que apoyaron"
+
+#: events/reports.py:210 events/reports.py:221
+#: templates/events/results.html:29
+msgid "Fruits"
+msgstr "Frutos"
+
+#: events/reports.py:210 events/reports.py:221
+#: templates/events/report_form.html:24 templates/events/results.html:29
+msgid "Invites"
+msgstr "Invitaciones"
+
+#: events/reports.py:210 events/reports.py:222
+msgid "Cost (RD$)"
+msgstr "Costo (RD$)"
+
+#: events/reports.py:210 events/reports.py:222
+#: templates/events/event_detail.html:128 templates/events/report_form.html:28
+msgid "Fragrance"
+msgstr "Fragancia"
+
+#: events/reports.py:219
+msgid "After the event"
+msgstr "Después del evento"
+
+#: events/reports.py:220
+msgid "Report"
+msgstr "Informe"
+
+#: events/reports.py:221
+msgid "Supporting churches"
+msgstr "Iglesias que apoyaron"
+
+#: events/reports.py:234
+msgid "Not sent"
+msgstr "No enviado"
+
+#: events/reports.py:238 events/services.py:701
+msgid "Sent"
+msgstr "Enviado"
+
+#: events/services.py:184
 #, python-format
 msgid ""
 "Sent for approval, asking for an exception because the day is full: "
@@ -839,39 +1064,39 @@ msgstr ""
 "Enviado para aprobación, pidiendo una excepción porque el día está lleno: "
 "%(reason)s"
 
-#: events/services.py:154
+#: events/services.py:187
 msgid "Sent for approval."
 msgstr "Enviado para aprobación."
 
-#: events/services.py:155
+#: events/services.py:188
 #, python-format
 msgid "%(church)s sent “%(title)s” (%(date)s) for approval."
 msgstr "%(church)s envió “%(title)s” (%(date)s) para aprobación."
 
-#: events/services.py:156
+#: events/services.py:189
 #, python-format
 msgid "%(church)s sent “%(title)s” (%(date)s) again after making changes."
 msgstr ""
 "%(church)s volvió a enviar “%(title)s” (%(date)s) después de hacer cambios."
 
-#: events/services.py:167
+#: events/services.py:200
 msgid "Taken back to draft to make changes."
 msgstr "Devuelto a borrador para hacer cambios."
 
-#: events/services.py:184
+#: events/services.py:217
 msgid "Approved."
 msgstr "Aprobado."
 
-#: events/services.py:185
+#: events/services.py:218
 #, python-format
 msgid "“%(title)s” (%(date)s) was approved by %(user)s."
 msgstr "“%(title)s” (%(date)s) fue aprobado por %(user)s."
 
-#: events/services.py:190
+#: events/services.py:223
 msgid "Changes requested."
 msgstr "Se pidieron cambios."
 
-#: events/services.py:191
+#: events/services.py:224
 #, python-format
 msgid ""
 "%(user)s asked for changes to “%(title)s” (%(date)s). Open it to see what to"
@@ -880,72 +1105,100 @@ msgstr ""
 "%(user)s pidió cambios en “%(title)s” (%(date)s). Ábralo para ver qué "
 "corregir."
 
-#: events/services.py:196
+#: events/services.py:229
 msgid "Declined."
 msgstr "Rechazado."
 
-#: events/services.py:197
+#: events/services.py:230
 #, python-format
 msgid "“%(title)s” (%(date)s) was declined by %(user)s."
 msgstr "“%(title)s” (%(date)s) fue rechazado por %(user)s."
 
-#: events/services.py:202
+#: events/services.py:235
 msgid "Cancelled."
 msgstr "Cancelado."
 
-#: events/services.py:203
+#: events/services.py:236
 #, python-format
 msgid "“%(title)s” (%(date)s) was cancelled by %(user)s."
 msgstr "“%(title)s” (%(date)s) fue cancelado por %(user)s."
 
-#: events/services.py:211
+#: events/services.py:248
+#, python-format
+msgid "%(church)s needs help with “%(title)s” (%(date)s): %(notes)s"
+msgstr "%(church)s necesita ayuda con “%(title)s” (%(date)s): %(notes)s"
+
+#: events/services.py:251 events/services.py:346
+#, python-format
+msgid ""
+"“%(title)s” (%(date)s, %(church)s) was CANCELLED. You don't need to do "
+"anything more."
+msgstr ""
+"“%(title)s” (%(date)s, %(church)s) fue CANCELADO. No tiene que hacer nada "
+"más."
+
+#: events/services.py:253
 #, python-format
 msgid "%(action)s Comment: %(comment)s"
 msgstr "%(action)s Comentario: %(comment)s"
 
-#: events/services.py:217
+#: events/services.py:259
 msgid "Approved as an exception to the daily limit."
 msgstr "Aprobado como excepción al límite diario."
 
-#: events/services.py:242
+#: events/services.py:286
+#, python-format
+msgid "“%(title)s” (%(church)s) changed: %(changes)s"
+msgstr "“%(title)s” (%(church)s) cambió: %(changes)s"
+
+#: events/services.py:288
 #, python-format
 msgid "Updated by %(user)s: %(changes)s"
 msgstr "Actualizado por %(user)s: %(changes)s"
 
-#: events/services.py:245
+#: events/services.py:291
 #, python-format
 msgid "%(user)s updated “%(title)s”: %(changes)s"
 msgstr "%(user)s actualizó “%(title)s”: %(changes)s"
 
-#: events/services.py:257
+#: events/services.py:303
 msgid "Event details edited."
 msgstr "Detalles del evento editados."
 
-#: events/services.py:270
+#: events/services.py:316
 #, python-format
 msgid "%(church)s asks to CANCEL “%(title)s” (%(date)s)."
 msgstr "%(church)s pide CANCELAR “%(title)s” (%(date)s)."
 
-#: events/services.py:272
+#: events/services.py:318
 #, python-format
 msgid "%(church)s asks to change “%(title)s” (%(date)s)."
 msgstr "%(church)s pide cambiar “%(title)s” (%(date)s)."
 
-#: events/services.py:273
+#: events/services.py:319
 #, python-format
 msgid "Change requested: %(reason)s"
 msgstr "Cambio solicitado: %(reason)s"
 
-#: events/services.py:300
+#: events/services.py:348
+#, python-format
+msgid ""
+"“%(title)s” (%(church)s) changed. It is now on %(date)s. Please check that "
+"you can still help."
+msgstr ""
+"“%(title)s” (%(church)s) cambió. Ahora es el %(date)s. Por favor confirme "
+"que todavía puede ayudar."
+
+#: events/services.py:350
 #, python-format
 msgid "Your change to “%(title)s” was approved by %(user)s."
 msgstr "Su cambio a “%(title)s” fue aprobado por %(user)s."
 
-#: events/services.py:301
+#: events/services.py:351
 msgid "Change approved."
 msgstr "Cambio aprobado."
 
-#: events/services.py:304
+#: events/services.py:354
 #, python-format
 msgid ""
 "Your change to “%(title)s” was not approved by %(user)s. The event stays as "
@@ -954,204 +1207,368 @@ msgstr ""
 "Su cambio a “%(title)s” no fue aprobado por %(user)s. El evento se queda "
 "como estaba."
 
-#: events/services.py:305
+#: events/services.py:355
 #, python-format
 msgid "Change not approved. %(comment)s"
 msgstr "Cambio no aprobado. %(comment)s"
 
-#: events/services.py:335
+#: events/services.py:383
 #, python-format
 msgid ""
-"Designer uploaded the fixed flyer (version %(version)s). Approved "
-"automatically."
+"Designer uploaded the flyer (version %(version)s). Approved automatically."
 msgstr ""
-"El diseñador subió el flyer corregido (versión %(version)s). Aprobado "
-"automáticamente."
+"El diseñador subió el flyer (versión %(version)s). Aprobado automáticamente."
 
-#: events/services.py:337
+#: events/services.py:385
 #, python-format
-msgid "The fixed flyer for “%(title)s” is ready and approved."
-msgstr "El flyer corregido de “%(title)s” está listo y aprobado."
+msgid "The designer's flyer for “%(title)s” is ready and approved."
+msgstr "El flyer del diseñador para “%(title)s” está listo y aprobado."
 
-#: events/services.py:340
+#: events/services.py:388
 #, python-format
-msgid "Designer uploaded the fixed flyer (version %(version)s)."
-msgstr "El diseñador subió el flyer corregido (versión %(version)s)."
+msgid "Designer uploaded the flyer (version %(version)s)."
+msgstr "El diseñador subió el flyer (versión %(version)s)."
 
-#: events/services.py:341
+#: events/services.py:389
 #, python-format
 msgid ""
-"The designer fixed the flyer for “%(title)s” (%(church)s). It needs your "
+"The designer uploaded the flyer for “%(title)s” (%(church)s). It needs your "
 "final OK."
 msgstr ""
-"El diseñador corrigió el flyer de “%(title)s” (%(church)s). Necesita su "
-"visto bueno final."
+"El diseñador subió el flyer de “%(title)s” (%(church)s). Necesita su visto "
+"bueno final."
 
-#: events/services.py:345
+#: events/services.py:394
 #, python-format
 msgid "Flyer uploaded and approved by %(user)s (version %(version)s)."
 msgstr "Flyer subido y aprobado por %(user)s (versión %(version)s)."
 
-#: events/services.py:348
+#: events/services.py:398
 #, python-format
 msgid "Flyer uploaded (version %(version)s)."
 msgstr "Flyer subido (versión %(version)s)."
 
-#: events/services.py:349
+#: events/services.py:400
 #, python-format
 msgid "New flyer from %(church)s for “%(title)s” (%(date)s) to review."
 msgstr "Nuevo flyer de %(church)s para “%(title)s” (%(date)s) para revisar."
 
-#: events/services.py:373 events/views.py:442
+#: events/services.py:422 events/views.py:437
 msgid "Flyer approved."
 msgstr "Flyer aprobado."
 
-#: events/services.py:374
+#: events/services.py:423
 #, python-format
 msgid "The flyer for “%(title)s” was approved."
 msgstr "El flyer de “%(title)s” fue aprobado."
 
-#: events/services.py:381
+#: events/services.py:430
 #, python-format
 msgid "Flyer sent to the designer: %(notes)s"
 msgstr "Flyer enviado al diseñador: %(notes)s"
 
-#: events/services.py:382
+#: events/services.py:431
 #, python-format
 msgid "Flyer for “%(title)s” (%(church)s) needs adjustments: %(notes)s"
 msgstr "El flyer de “%(title)s” (%(church)s) necesita ajustes: %(notes)s"
 
-#: events/services.py:385
+#: events/services.py:434
 #, python-format
 msgid ""
 "The flyer for “%(title)s” was sent to the graphic designer for adjustments."
 msgstr ""
 "El flyer de “%(title)s” fue enviado al diseñador gráfico para ajustes."
 
-#: events/services.py:413
+#: events/services.py:462
 msgid "Post-event report sent."
 msgstr "Informe del evento enviado."
 
-#: events/services.py:414
+#: events/services.py:463
 #, python-format
 msgid "%(church)s sent the report for “%(title)s” (%(date)s): %(n)s attended."
 msgstr ""
 "%(church)s envió el informe de “%(title)s” (%(date)s): asistieron %(n)s."
 
-#: events/services.py:428
+#: events/services.py:477
 #, python-format
 msgid "Report sent back for corrections: %(comment)s"
 msgstr "Informe devuelto para correcciones: %(comment)s"
 
-#: events/services.py:430
+#: events/services.py:479
 #, python-format
 msgid ""
 "%(user)s asked for corrections to the report for “%(title)s”: %(comment)s"
 msgstr "%(user)s pidió correcciones al informe de “%(title)s”: %(comment)s"
 
-#: events/views.py:77
+#: events/services.py:495
+#, python-format
+msgid "Please make the flyer for “%(title)s” (%(church)s, %(date)s)."
+msgstr "Por favor haga el flyer de “%(title)s” (%(church)s, %(date)s)."
+
+#: events/services.py:508
+#, python-format
+msgid "“%(title)s” (%(church)s, %(date)s) needs the media team. Can you go?"
+msgstr ""
+"“%(title)s” (%(church)s, %(date)s) necesita al equipo de medios. ¿Puede ir?"
+
+#: events/services.py:516 events/services.py:604
+#, python-format
+msgid ""
+"Fill in the sponsorship form for “%(title)s” and send it back in the app."
+msgstr ""
+"Llene el formulario de patrocinio de “%(title)s” y devuélvalo en la "
+"aplicación."
+
+#: events/services.py:518
+#, python-format
+msgid "“%(title)s” (%(church)s, %(date)s) asks for funds (patrocinio)."
+msgstr "“%(title)s” (%(church)s, %(date)s) pide fondos (patrocinio)."
+
+#: events/services.py:559
+#, python-format
+msgid "%(user)s can no longer go to “%(title)s” (%(date)s)."
+msgstr "%(user)s ya no puede ir a “%(title)s” (%(date)s)."
+
+#: events/services.py:581
+#, python-format
+msgid "Media team confirmed: %(names)s"
+msgstr "Equipo de medios confirmado: %(names)s"
+
+#: events/services.py:583
+#, python-format
+msgid ""
+"You're going to “%(title)s” (%(church)s, %(date)s) with the media team."
+msgstr ""
+"Usted va a “%(title)s” (%(church)s, %(date)s) con el equipo de medios."
+
+#: events/services.py:585
+#, python-format
+msgid "The media team is confirmed for “%(title)s”: %(names)s"
+msgstr "El equipo de medios está confirmado para “%(title)s”: %(names)s"
+
+#: events/services.py:587
+#, python-format
+msgid "The media team can't go. %(note)s"
+msgstr "El equipo de medios no puede ir. %(note)s"
+
+#: events/services.py:589
+#, python-format
+msgid "The media team can't go to “%(title)s”. %(note)s"
+msgstr "El equipo de medios no puede ir a “%(title)s”. %(note)s"
+
+#: events/services.py:602
+msgid "Sponsorship form sent to the church."
+msgstr "Formulario de patrocinio enviado a la iglesia."
+
+#: events/services.py:615
+msgid "Sponsorship form filled in and sent back."
+msgstr "Formulario de patrocinio lleno y devuelto."
+
+#: events/services.py:617
+#, python-format
+msgid "%(church)s sent back the sponsorship form for “%(title)s”."
+msgstr "%(church)s devolvió el formulario de patrocinio de “%(title)s”."
+
+#: events/services.py:634
+#, python-format
+msgid "Funds approved. %(money)s"
+msgstr "Fondos aprobados. %(money)s"
+
+#: events/services.py:635
+#, python-format
+msgid "The funds for “%(title)s” were approved. %(money)s"
+msgstr "Los fondos para “%(title)s” fueron aprobados. %(money)s"
+
+#: events/services.py:638
+#, python-format
+msgid "Funds not approved: %(note)s"
+msgstr "Fondos no aprobados: %(note)s"
+
+#: events/services.py:639
+#, python-format
+msgid "The funds for “%(title)s” were not approved: %(note)s"
+msgstr "Los fondos para “%(title)s” no fueron aprobados: %(note)s"
+
+#: events/services.py:655
+msgid "Event created as a draft."
+msgstr "Evento creado como borrador."
+
+#: events/services.py:710
+msgid "Teams"
+msgstr "Equipos"
+
+#: events/services.py:711 templates/events/_status.html:1
+msgid "Ready"
+msgstr "Listo"
+
+#: events/tasks.py:41
+msgid "Fix it and send it again"
+msgstr "Corríjalo y envíelo otra vez"
+
+#: events/tasks.py:45
+msgid "Fill in the sponsorship form"
+msgstr "Llene el formulario de patrocinio"
+
+#: events/tasks.py:50 templates/events/event_detail.html:194
+msgid "Upload the flyer"
+msgstr "Subir el flyer"
+
+#: events/tasks.py:54
+msgid "Tell us how it went (results)"
+msgstr "Cuéntenos cómo les fue (resultados)"
+
+#: events/tasks.py:56 events/tasks.py:76
+msgid "Not sent yet: review it and send it"
+msgstr "Sin enviar: revíselo y envíelo"
+
+#: events/tasks.py:64
+msgid "Approve this event (it asks for an exception)"
+msgstr "Apruebe este evento (pide una excepción)"
+
+#: events/tasks.py:64
+msgid "Approve this event"
+msgstr "Apruebe este evento"
+
+#: events/tasks.py:69
+msgid "The church asks to cancel it"
+msgstr "La iglesia pide cancelarlo"
+
+#: events/tasks.py:69
+msgid "The church asks to change it"
+msgstr "La iglesia pide cambiarlo"
+
+#: events/tasks.py:74
+msgid "Review the flyer"
+msgstr "Revise el flyer"
+
+#: events/tasks.py:81
+msgid "Fix the flyer"
+msgstr "Corrija el flyer"
+
+#: events/tasks.py:81
+msgid "Make the flyer"
+msgstr "Haga el flyer"
+
+#: events/tasks.py:99
+msgid "Can you go with the media team?"
+msgstr "¿Puede ir con el equipo de medios?"
+
+#: events/tasks.py:101
+msgid "Pick who goes from the media team"
+msgstr "Elija quién va del equipo de medios"
+
+#: events/tasks.py:109
+msgid "Asks for funds: send the form or answer"
+msgstr "Pide fondos: envíe el formulario o responda"
+
+#: events/tasks.py:111
+msgid "The form is back: approve the funds?"
+msgstr "El formulario volvió: ¿aprueba los fondos?"
+
+#: events/tasks.py:127
+msgid "Waiting for your approval"
+msgstr "Esperando su aprobación"
+
+#: events/tasks.py:129
+msgid "Your church's events"
+msgstr "Los eventos de su iglesia"
+
+#: events/tasks.py:135
+msgid "Flyers and invitations"
+msgstr "Flyers e invitaciones"
+
+#: events/team_views.py:41
+msgid "Thank you! Your answer was saved."
+msgstr "¡Gracias! Su respuesta fue guardada."
+
+#: events/team_views.py:54 events/team_views.py:111
+msgid "Write a short note so the church knows why."
+msgstr "Escriba una nota corta para que la iglesia sepa por qué."
+
+#: events/team_views.py:57
+msgid "Pick at least one person."
+msgstr "Elija al menos a una persona."
+
+#: events/team_views.py:63 events/team_views.py:119 events/views.py:363
+#: events/views.py:401
+msgid "Done. The church has been notified."
+msgstr "Listo. Se notificó a la iglesia."
+
+#: events/team_views.py:81
+msgid "The church has the form now. You'll be told when it comes back."
+msgstr "La iglesia ya tiene el formulario. Le avisaremos cuando lo devuelva."
+
+#: events/team_views.py:97
+msgid "Sent! You'll be told when there's an answer."
+msgstr "¡Enviado! Le avisaremos cuando haya respuesta."
+
+#: events/team_views.py:150
+msgid "Saved as a template. You'll see it next time you add an event."
+msgstr ""
+"Guardado como plantilla. La verá la próxima vez que agregue un evento."
+
+#: events/team_views.py:161
+msgid "Template deleted. Events made from it stay as they are."
+msgstr ""
+"Plantilla eliminada. Los eventos hechos con ella se quedan como están."
+
+#: events/team_views.py:188
+msgid "Saved. This calendar is turned off."
+msgstr "Guardado. Este calendario está apagado."
+
+#: events/team_views.py:190
+#, python-format
+msgid "Connected! %(n)s days with events were found."
+msgstr "¡Conectado! Se encontraron %(n)s días con eventos."
+
+#: events/team_views.py:198
+msgid "Edit calendar"
+msgstr "Editar calendario"
+
+#: events/team_views.py:198
+msgid "Show another calendar here"
+msgstr "Mostrar otro calendario aquí"
+
+#: events/team_views.py:205
+msgid "Calendar removed."
+msgstr "Calendario quitado."
+
+#: events/team_views.py:213
+msgid "Calendars were read again."
+msgstr "Los calendarios se leyeron otra vez."
+
+#: events/views.py:86
 #, python-format
 msgid "%(date)s already has %(count)s events in the region: %(names)s."
 msgstr "El %(date)s ya tiene %(count)s eventos en la región: %(names)s."
 
-#: events/views.py:103
-#, python-format
-msgid "%(n)s event(s) need changes. Open them to see what to fix."
-msgstr "%(n)s evento(s) necesitan cambios. Ábralos para ver qué corregir."
-
-#: events/views.py:106
-#, python-format
-msgid "%(n)s event(s) are still drafts and have NOT been sent."
-msgstr "%(n)s evento(s) siguen en borrador y NO han sido enviados."
-
-#: events/views.py:109
-#, python-format
-msgid "%(n)s event(s) need a flyer soon."
-msgstr "%(n)s evento(s) necesitan flyer pronto."
-
-#: events/views.py:114
-#, python-format
-msgid "%(n)s past event(s) need the post-event report."
-msgstr "%(n)s evento(s) pasados necesitan el informe."
-
-#: events/views.py:117
-#, python-format
-msgid "You haven't added any events for %(q)s yet. Due by %(d)s."
-msgstr "Todavía no ha agregado eventos para %(q)s. Fecha límite: %(d)s."
-
-#: events/views.py:127
-#, python-format
-msgid "%(n)s event(s) are waiting for your approval."
-msgstr "%(n)s evento(s) esperan su aprobación."
-
-#: events/views.py:130
-#, python-format
-msgid "%(n)s change request(s) are waiting for you."
-msgstr "%(n)s solicitud(es) de cambio le esperan."
-
-#: events/views.py:136
-#, python-format
-msgid "%(n)s post-event report(s) arrived this week."
-msgstr "Llegaron %(n)s informe(s) de eventos esta semana."
-
-#: events/views.py:141
-#, python-format
-msgid "%(n)s flyer(s) are waiting for your review."
-msgstr "%(n)s flyer(s) esperan su revisión."
-
-#: events/views.py:146
-#, python-format
-msgid "%(n)s flyer(s) need your adjustments."
-msgstr "%(n)s flyer(s) necesitan sus ajustes."
-
-#: events/views.py:214
-#, python-format
-msgid "Event created as a copy of “%(title)s” (%(date)s)."
-msgstr "Evento creado como copia de “%(title)s” (%(date)s)."
-
-#: events/views.py:219
-msgid "Event created as a draft."
-msgstr "Evento creado como borrador."
-
-#: events/views.py:221
-msgid ""
-"Saved. Careful: that day is already full in the region. You will need to "
-"pick another date or ask for an exception."
+#: events/views.py:185
+msgid "Saved as a template too. You'll see it next time you add an event."
 msgstr ""
-"Guardado. Cuidado: ese día ya está lleno en la región. Tendrá que elegir "
-"otra fecha o pedir una excepción."
+"También se guardó como plantilla. La verá la próxima vez que agregue un "
+"evento."
 
-#: events/views.py:224
+#: events/views.py:189
 msgid "Saved as a draft. Remember to press “Send for approval”."
 msgstr "Guardado como borrador. Recuerde presionar “Enviar para aprobación”."
 
-#: events/views.py:253
-msgid "Changes saved."
-msgstr "Cambios guardados."
-
-#: events/views.py:294
-msgid "Draft deleted."
-msgstr "Borrador eliminado."
-
-#: events/views.py:306
+#: events/views.py:210 events/views.py:315
 msgid ""
-"Pick another date, or write below why you need this day and ask for an "
-"exception."
+"Added to the calendar. It's approved, because you're the one who approves."
 msgstr ""
-"Elija otra fecha, o escriba abajo por qué necesita este día y pida una "
-"excepción."
+"Agregado al calendario. Queda aprobado, porque usted es quien aprueba."
 
-#: events/views.py:310
+#: events/views.py:212 events/views.py:317
 msgid "Sent! The Regional Events Rep and the Overseer have been notified."
 msgstr ""
 "¡Enviado! Se notificó al Encargado regional de eventos y al Supervisor."
 
-#: events/views.py:330
+#: events/views.py:214
 #, python-format
 msgid "%(n)s event(s) sent for approval."
 msgstr "%(n)s evento(s) enviados para aprobación."
 
-#: events/views.py:332
+#: events/views.py:216
 #, python-format
 msgid ""
 "“%(title)s” was NOT sent: %(date)s is already full. Open it to pick another "
@@ -1160,15 +1577,31 @@ msgstr ""
 "“%(title)s” NO fue enviado: el %(date)s ya está lleno. Ábralo para elegir "
 "otra fecha o pedir una excepción."
 
-#: events/views.py:346
+#: events/views.py:243
+msgid "Changes saved."
+msgstr "Cambios guardados."
+
+#: events/views.py:298
+msgid "Draft deleted."
+msgstr "Borrador eliminado."
+
+#: events/views.py:310
+msgid ""
+"Pick another date, or write below why you need this day and ask for an "
+"exception."
+msgstr ""
+"Elija otra fecha, o escriba abajo por qué necesita este día y pida una "
+"excepción."
+
+#: events/views.py:339
 msgid "The event is a draft again. Make your changes and send it again."
 msgstr "El evento es borrador otra vez. Haga sus cambios y envíelo de nuevo."
 
-#: events/views.py:357
+#: events/views.py:350
 msgid "Please write a comment so the church knows why."
 msgstr "Por favor escriba un comentario para que la iglesia sepa por qué."
 
-#: events/views.py:363
+#: events/views.py:359
 msgid ""
 "To approve it anyway, tick “Approve as an exception” and press Approve "
 "again."
@@ -1176,122 +1609,118 @@ msgstr ""
 "Para aprobarlo de todos modos, marque “Aprobar como excepción” y presione "
 "Aprobar otra vez."
 
-#: events/views.py:367 events/views.py:406
-msgid "Done. The church has been notified."
-msgstr "Listo. Se notificó a la iglesia."
-
-#: events/views.py:389
+#: events/views.py:384
 msgid "Your request was sent. The event stays as it is until it is approved."
 msgstr ""
 "Su solicitud fue enviada. El evento se queda como está hasta que sea "
 "aprobada."
 
-#: events/views.py:402
+#: events/views.py:397
 msgid "To approve it anyway, tick “Approve as an exception”."
 msgstr "Para aprobarlo de todos modos, marque “Aprobar como excepción”."
 
-#: events/views.py:425
+#: events/views.py:420
 msgid "Flyer uploaded."
 msgstr "Flyer subido."
 
-#: events/views.py:436
+#: events/views.py:431
 msgid "Write what the designer needs to adjust."
 msgstr "Escriba lo que el diseñador debe ajustar."
 
-#: events/views.py:442
+#: events/views.py:437
 msgid "Sent to the graphic designer."
 msgstr "Enviado al diseñador gráfico."
 
-#: events/views.py:594
+#: events/views.py:543
 msgid "This week"
 msgstr "Esta semana"
 
-#: events/views.py:594
+#: events/views.py:543
 msgid "Next week"
 msgstr "Próxima semana"
 
-#: events/views.py:645
+#: events/views.py:591
 msgid "(pending)"
 msgstr "(pendiente)"
 
-#: events/views.py:678 events/views.py:753 events/views.py:861
+#: events/views.py:630 events/views.py:707 events/views.py:787
 msgid "Settings saved."
 msgstr "Configuración guardada."
 
-#: events/views.py:694
+#: events/views.py:648
 msgid "Church saved."
 msgstr "Iglesia guardada."
 
-#: events/views.py:697
+#: events/views.py:651
 msgid "Edit church"
 msgstr "Editar iglesia"
 
-#: events/views.py:697
+#: events/views.py:651
 msgid "Add a church"
 msgstr "Agregar una iglesia"
 
-#: events/views.py:706
+#: events/views.py:660
 msgid "Event type saved."
 msgstr "Tipo de evento guardado."
 
-#: events/views.py:709
+#: events/views.py:663
 msgid "Edit event type"
 msgstr "Editar tipo de evento"
 
-#: events/views.py:709
+#: events/views.py:663
 msgid "Add an event type"
 msgstr "Agregar un tipo de evento"
 
-#: events/views.py:727
+#: events/views.py:681
 msgid "Deadline saved."
 msgstr "Fecha límite guardada."
 
-#: events/views.py:730
+#: events/views.py:684
 #, python-format
 msgid "Submission deadline for %(q)s"
 msgstr "Fecha límite de entrega para %(q)s"
 
-#: events/views.py:741
+#: events/views.py:695
 msgid "Turn on “send emails” and enter the email to send from first."
 msgstr ""
 "Primero active “enviar correos” y escriba el correo desde el que se enviará."
 
-#: events/views.py:743
+#: events/views.py:697
 msgid "Add your own email in “My account” to receive the test."
 msgstr "Agregue su propio correo en “Mi cuenta” para recibir la prueba."
 
-#: events/views.py:749
+#: events/views.py:703
 #, python-format
 msgid "Test email sent to %(email)s."
 msgstr "Correo de prueba enviado a %(email)s."
 
-#: events/views.py:751
+#: events/views.py:705
 #, python-format
 msgid "The email could not be sent: %(error)s"
 msgstr "No se pudo enviar el correo: %(error)s"
 
-#: events/views.py:768
+#: events/views.py:722
 msgid "This report was already sent."
 msgstr "Este informe ya fue enviado."
 
-#: events/views.py:778
+#: events/views.py:732
 msgid ""
 "Report sent! The Regional Events Rep and the Overseer have been notified."
 msgstr "¡Informe enviado! Se notificó al Encargado regional y al Supervisor."
 
-#: events/views.py:780
+#: events/views.py:734
 msgid "Saved. You can come back and finish it later."
 msgstr "Guardado. Puede volver y terminarlo después."
 
-#: events/views.py:791
+#: events/views.py:745
 msgid "Write what needs to be corrected."
 msgstr "Escriba lo que hay que corregir."
 
-#: events/views.py:797
+#: events/views.py:751
 msgid "Sent back to the church for corrections."
 msgstr "Devuelto a la iglesia para correcciones."
 
-#: events/views.py:823
+#: events/views.py:777
 msgid "Photo removed."
 msgstr "Foto eliminada."
 
@@ -1348,30 +1777,40 @@ msgstr ""
 msgid "See the public events calendar"
 msgstr "Ver el calendario público de eventos"
 
-#: templates/accounts/profile.html:3 templates/base.html:39
+#: templates/accounts/profile.html:3 templates/base.html:31
 msgid "My account"
 msgstr "Mi cuenta"
 
-#: templates/accounts/profile.html:7
+#: templates/accounts/profile.html:5 templates/base.html:30
+#: templates/events/calendars.html:3 templates/events/email_settings.html:3
+#: templates/events/look_settings.html:3 templates/events/settings.html:3
+msgid "Settings"
+msgstr "Configuración"
+
+#: templates/accounts/profile.html:5
+msgid "Users, churches, event types, calendars and rules."
+msgstr "Usuarios, iglesias, tipos de evento, calendarios y reglas."
+
+#: templates/accounts/profile.html:8
 msgid "My details"
 msgstr "Mis datos"
 
-#: templates/accounts/profile.html:9 templates/accounts/user_form.html:14
-#: templates/events/email_settings.html:29 templates/events/event_form.html:40
-#: templates/events/look_settings.html:17 templates/events/settings.html:7
-#: templates/events/simple_form.html:7
+#: templates/accounts/profile.html:10 templates/accounts/user_form.html:16
+#: templates/events/email_settings.html:29
+#: templates/events/look_settings.html:17 templates/events/settings.html:21
+#: templates/events/simple_form.html:7 templates/events/type_form.html:11
 msgid "Save"
 msgstr "Guardar"
 
-#: templates/accounts/profile.html:12
+#: templates/accounts/profile.html:13
 msgid "Change my password"
 msgstr "Cambiar mi contraseña"
 
-#: templates/accounts/profile.html:14
+#: templates/accounts/profile.html:15
 msgid "Change password"
 msgstr "Cambiar contraseña"
 
-#: templates/accounts/profile.html:17
+#: templates/accounts/profile.html:18
 msgid "Log out"
 msgstr "Salir"
 
@@ -1403,6 +1842,11 @@ msgstr "Agregar un usuario"
 msgid "Roles"
 msgstr "Roles"
 
+#: templates/accounts/user_form.html:8
+msgid "One person can do more than one job: tick the “also” boxes."
+msgstr ""
+"Una persona puede hacer más de un trabajo: marque las casillas “también”."
+
 #: templates/accounts/user_form.html:9
 msgid ""
 "Church Leader / Church Events Rep: add and send their church's events and "
@@ -1424,14 +1868,27 @@ msgid "Graphic Designer: fixes flyers sent back for adjustments."
 msgstr "Diseñador gráfico: corrige los flyers devueltos para ajustes."
 
 #: templates/accounts/user_form.html:12
+msgid ""
+"Media Team: says who can go to each event that needs photos, video or sound."
+msgstr ""
+"Equipo de medios: dice quién puede ir a cada evento que necesita fotos, "
+"video o sonido."
+
+#: templates/accounts/user_form.html:13
+msgid "Funds / Sponsorship: sends the patrocinio form and approves the funds."
+msgstr ""
+"Fondos / Patrocinio: envía el formulario de patrocinio y aprueba los fondos."
+
+#: templates/accounts/user_form.html:14
 msgid "Tech Admin: manages the system."
 msgstr "Administrador técnico: maneja el sistema."
 
-#: templates/accounts/user_form.html:14 templates/events/simple_form.html:7
+#: templates/accounts/user_form.html:16 templates/events/event_form.html:16
+#: templates/events/simple_form.html:7 templates/events/type_form.html:11
 msgid "Back"
 msgstr "Volver"
 
-#: templates/accounts/user_list.html:3 templates/base.html:55
+#: templates/accounts/user_list.html:3 templates/events/settings.html:5
 msgid "Users"
 msgstr "Usuarios"
 
@@ -1451,7 +1908,7 @@ msgstr "Admin"
 msgid "Turned off"
 msgstr "Desactivado"
 
-#: templates/accounts/user_list.html:10 templates/events/event_detail.html:48
+#: templates/accounts/user_list.html:10 templates/events/event_detail.html:45
 msgid "Edit"
 msgstr "Editar"
 
@@ -1459,62 +1916,214 @@ msgstr "Editar"
 msgid "Notifications"
 msgstr "Notificaciones"
 
+#: templates/base.html:45
+msgid "Main menu"
+msgstr "Menú principal"
+
 #: templates/base.html:46
 msgid "Home"
 msgstr "Inicio"
 
-#: templates/base.html:47 templates/events/event_list.html:4
-msgid "Our events"
-msgstr "Nuestros eventos"
-
-#: templates/base.html:47 templates/events/event_list.html:4
-msgid "All events"
-msgstr "Todos los eventos"
-
-#: templates/base.html:48 templates/events/public_event.html:4
+#: templates/base.html:47 templates/events/calendar.html:3
+#: templates/events/public_event.html:4
 msgid "Calendar"
 msgstr "Calendario"
 
-#: templates/base.html:49
-msgid "To approve"
-msgstr "Por aprobar"
+#: templates/base.html:48 templates/events/event_detail.html:4
+#: templates/events/event_list.html:4 templates/events/results.html:29
+#: templates/events/templates.html:3
+msgid "Events"
+msgstr "Eventos"
 
-#: templates/base.html:50
-msgid "Flyers"
-msgstr "Flyers"
+#: templates/events/_event_item.html:7
+msgid "Needs help"
+msgstr "Necesita ayuda"
 
-#: templates/base.html:51 templates/events/designer_queue.html:3
-msgid "Flyers to fix"
-msgstr "Flyers por corregir"
+#: templates/events/_event_item.html:7
+msgid "Media"
+msgstr "Medios"
 
-#: templates/base.html:53
-msgid "Region"
-msgstr "Región"
+#: templates/events/_event_item.html:7
+msgid "Funds"
+msgstr "Fondos"
 
-#: templates/base.html:54 templates/events/reports.html:3
-msgid "Reports"
-msgstr "Informes"
+#: templates/events/_funds.html:4
+msgid "requested"
+msgstr "solicitado"
 
-#: templates/base.html:55 templates/events/email_settings.html:3
-#: templates/events/look_settings.html:3 templates/events/settings.html:3
-msgid "Settings"
-msgstr "Configuración"
+#: templates/events/_funds.html:5
+msgid "The person in charge is told as soon as the event is approved."
+msgstr "A la persona encargada se le avisa en cuanto se aprueba el evento."
 
-#: templates/events/_month.html:8
+#: templates/events/_funds.html:10
+msgid "Open the online form"
+msgstr "Abrir el formulario en línea"
+
+#: templates/events/_funds.html:11
+msgid "Download the form"
+msgstr "Descargar el formulario"
+
+#: templates/events/_funds.html:12
+msgid "Download the filled-in form"
+msgstr "Descargar el formulario lleno"
+
+#: templates/events/_funds.html:17
+msgid "Send it again (corrected)"
+msgstr "Enviarlo otra vez (corregido)"
+
+#: templates/events/_funds.html:17
+msgid "Fill it in, then send it back (a photo works too)"
+msgstr "Llénelo y devuélvalo (también sirve una foto)"
+
+#: templates/events/_funds.html:19
+msgid "Send the filled-in form"
+msgstr "Enviar el formulario lleno"
+
+#: templates/events/_funds.html:25
+msgid "Give the church a form"
+msgstr "Darle un formulario a la iglesia"
+
+#: templates/events/_funds.html:27
+msgid "The form (PDF, Word…)"
+msgstr "El formulario (PDF, Word…)"
+
+#: templates/events/_funds.html:28
+msgid "Or a link to an online form"
+msgstr "O un enlace a un formulario en línea"
+
+#: templates/events/_funds.html:29 templates/events/_funds.html:36
+msgid "Note for the church"
+msgstr "Nota para la iglesia"
+
+#: templates/events/_funds.html:30
+msgid "Send the form"
+msgstr "Enviar el formulario"
+
+#: templates/events/_funds.html:33
+msgid "Approve or decline the funds"
+msgstr "Aprobar o rechazar los fondos"
+
+#: templates/events/_funds.html:35
+msgid "Amount approved (RD$)"
+msgstr "Monto aprobado (RD$)"
+
+#: templates/events/_funds.html:37
+msgid "Approve the funds"
+msgstr "Aprobar los fondos"
+
+#: templates/events/_media.html:5
+msgid "The team is asked as soon as the event is approved."
+msgstr "Al equipo se le pregunta en cuanto se aprueba el evento."
+
+#: templates/events/_media.html:6
+msgid "Going"
+msgstr "Van"
+
+#: templates/events/_media.html:11
+msgid "Can you go?"
+msgstr "¿Puede ir?"
+
+#: templates/events/_media.html:13
+msgid "I can go"
+msgstr "Puedo ir"
+
+#: templates/events/_media.html:14
+msgid "I can't"
+msgstr "No puedo"
+
+#: templates/events/_media.html:20
+msgid "Change who goes"
+msgstr "Cambiar quién va"
+
+#: templates/events/_media.html:20
+msgid "Pick who goes"
+msgstr "Elegir quién va"
+
+#: templates/events/_media.html:24
+msgid "available"
+msgstr "disponible"
+
+#: templates/events/_media.html:24
+msgid "can't go"
+msgstr "no puede ir"
+
+#: templates/events/_media.html:24
+msgid "no answer yet"
+msgstr "sin respuesta"
+
+#: templates/events/_media.html:25
+msgid "Nobody is in the media team yet. Add them in Settings → Users."
+msgstr ""
+"Todavía no hay nadie en el equipo de medios. Agréguelos en Configuración → "
+"Usuarios."
+
+#: templates/events/_media.html:26
+msgid "Confirm the team"
+msgstr "Confirmar el equipo"
+
+#: templates/events/_media.html:27
+msgid "Nobody can go?"
+msgstr "¿Nadie puede ir?"
+
+#: templates/events/_media.html:28 templates/events/event_detail.html:108
+msgid "Tell the church why"
+msgstr "Dígale a la iglesia por qué"
+
+#: templates/events/_media.html:29
+msgid "Tell the church nobody can go"
+msgstr "Avisar a la iglesia que nadie puede ir"
+
+#: templates/events/_month.html:4 templates/events/_period.html:7
+#: templates/events/_slides.html:6
+msgid "Previous"
+msgstr "Anterior"
+
+#: templates/events/_month.html:6 templates/events/_period.html:9
+#: templates/events/_slides.html:7 templates/events/event_form.html:16
+msgid "Next"
+msgstr "Siguiente"
+
+#: templates/events/_month.html:10
 msgid "dashed = waiting for approval"
 msgstr "punteado = esperando aprobación"
 
-#: templates/events/_month.html:8
+#: templates/events/_month.html:10
 msgid "day full"
 msgstr "día lleno"
 
-#: templates/events/_month.html:28
+#: templates/events/_month.html:16 templates/events/calendar.html:4
+#: templates/events/event_form.html:3 templates/events/event_list.html:7
+#: templates/events/event_list.html:46 templates/events/home.html:8
+msgid "Add an event"
+msgstr "Agregar un evento"
+
+#: templates/events/_month.html:31
 msgid "Full"
 msgstr "Lleno"
 
-#: templates/events/_month.html:32
+#: templates/events/_month.html:35
 msgid "Pending"
 msgstr "Pendiente"
+
+#: templates/events/_month.html:36
+msgid "all day"
+msgstr "todo el día"
+
+#: templates/events/_period.html:3
+msgid "Show"
+msgstr "Mostrar"
+
+#: templates/events/_period.html:4
+msgid "Month"
+msgstr "Mes"
+
+#: templates/events/_period.html:4
+msgid "Quarter"
+msgstr "Trimestre"
+
+#: templates/events/_period.html:4
+msgid "Year"
+msgstr "Año"
 
 #: templates/events/_report_stats.html:3
 msgid "members"
@@ -1528,21 +2137,13 @@ msgstr "de otras iglesias"
 msgid "supported"
 msgstr "apoyaron"
 
-#: templates/events/_report_stats.html:11
+#: templates/events/_report_stats.html:11 templates/events/results.html:22
 msgid "cost"
 msgstr "costo"
 
 #: templates/events/_slides.html:4
 msgid "Coming up — invite someone!"
 msgstr "Próximamente — ¡invite a alguien!"
-
-#: templates/events/_slides.html:6
-msgid "Previous"
-msgstr "Anterior"
-
-#: templates/events/_slides.html:7
-msgid "Next"
-msgstr "Siguiente"
 
 #: templates/events/_slides.html:21 templates/events/tv.html:17
 msgid "Today!"
@@ -1556,7 +2157,7 @@ msgstr "Invitar por WhatsApp"
 msgid "Save flyer"
 msgstr "Guardar flyer"
 
-#: templates/events/_slides.html:30 templates/events/event_detail.html:126
+#: templates/events/_slides.html:30 templates/events/event_detail.html:150
 msgid "Details"
 msgstr "Detalles"
 
@@ -1568,23 +2169,19 @@ msgstr "Todavía no hay eventos aprobados esta semana ni la próxima."
 msgid "This page updates by itself every few minutes."
 msgstr "Esta página se actualiza sola cada pocos minutos."
 
-#: templates/events/_status.html:3
+#: templates/events/_status.html:4
 msgid "Flyer late"
 msgstr "Flyer atrasado"
 
-#: templates/events/_status.html:3
-msgid "Flyer due"
-msgstr "Flyer pendiente"
-
-#: templates/events/_status.html:4
+#: templates/events/_status.html:5
 msgid "Sent late"
 msgstr "Enviado tarde"
 
-#: templates/events/_status.html:5
+#: templates/events/_status.html:6
 msgid "Asks for exception"
 msgstr "Pide excepción"
 
-#: templates/events/_status.html:6
+#: templates/events/_status.html:7
 msgid "Approved exception"
 msgstr "Excepción aprobada"
 
@@ -1604,7 +2201,7 @@ msgstr ""
 msgid "iPhone / Apple Calendar"
 msgstr "iPhone / Calendario de Apple"
 
-#: templates/events/_subscribe.html:8
+#: templates/events/_subscribe.html:8 templates/events/calendars.html:12
 msgid "Link copied!"
 msgstr "¡Enlace copiado!"
 
@@ -1620,45 +2217,126 @@ msgstr ""
 "En Android: abra Google Calendar una vez en una computadora con el botón de "
 "arriba; luego los eventos también aparecen en su teléfono."
 
-#: templates/events/calendar.html:3
-msgid "Region calendar"
-msgstr "Calendario de la región"
-
-#: templates/events/calendar.html:5
+#: templates/events/calendar.html:9
 msgid "Public calendar link (for members)"
 msgstr "Enlace del calendario público (para miembros)"
 
-#: templates/events/calendar.html:6 templates/events/public_calendar.html:9
+#: templates/events/calendar.html:10 templates/events/public_calendar.html:9
 msgid "TV mode"
 msgstr "Modo TV"
 
-#: templates/events/designer_queue.html:6
-#: templates/events/event_detail.html:142
-msgid "Final deadline"
-msgstr "Fecha límite final"
+#: templates/events/calendars.html:4 templates/events/settings.html:7
+msgid "Connected calendars"
+msgstr "Calendarios conectados"
 
-#: templates/events/designer_queue.html:9
-#: templates/events/event_detail.html:151
-msgid "Adjustments needed"
-msgstr "Ajustes necesarios"
+#: templates/events/calendars.html:7
+msgid "Show our events in Church Board (or any calendar)"
+msgstr "Mostrar nuestros eventos en Church Board (o en cualquier calendario)"
 
-#: templates/events/designer_queue.html:10
-msgid "Download current flyer"
-msgstr "Descargar flyer actual"
+#: templates/events/calendars.html:8
+msgid "Approved events appear there by themselves, and changes follow."
+msgstr "Los eventos aprobados aparecen allá solos, y los cambios también."
 
-#: templates/events/designer_queue.html:14
-#: templates/events/event_detail.html:166
-msgid "Upload the fixed flyer"
-msgstr "Subir el flyer corregido"
+#: templates/events/calendars.html:10
+msgid "Copy this link:"
+msgstr "Copie este enlace:"
 
-#: templates/events/designer_queue.html:15
-#: templates/events/event_detail.html:168
-msgid "Upload"
-msgstr "Subir"
+#: templates/events/calendars.html:12
+msgid "Copy"
+msgstr "Copiar"
 
-#: templates/events/designer_queue.html:19
-msgid "No flyers to fix right now."
-msgstr "No hay flyers por corregir ahora."
+#: templates/events/calendars.html:13
+msgid "In Church Board, open the admin page → Calendars → “+ Add a calendar”."
+msgstr ""
+"En Church Board, abra la página de administración → Calendars → “+ Add a "
+"calendar”."
+
+#: templates/events/calendars.html:14
+msgid ""
+"Name it (for example “Events”), paste the link, choose a category and save."
+msgstr ""
+"Póngale un nombre (por ejemplo “Eventos”), pegue el enlace, elija una "
+"categoría y guarde."
+
+#: templates/events/calendars.html:16
+msgid ""
+"If both apps are on the same server and that link doesn't open, use the "
+"server's own address instead, for example "
+"http://192.168.1.20:8000/calendar.ics"
+msgstr ""
+"Si las dos aplicaciones están en el mismo servidor y ese enlace no abre, use"
+" la dirección del propio servidor, por ejemplo "
+"http://192.168.1.20:8000/calendar.ics"
+
+#: templates/events/calendars.html:20
+msgid "Show other calendars here"
+msgstr "Mostrar otros calendarios aquí"
+
+#: templates/events/calendars.html:21
+msgid "Add a calendar"
+msgstr "Agregar un calendario"
+
+#: templates/events/calendars.html:22
+msgid ""
+"Services, holidays or meetings from Google Calendar show next to the events,"
+" so nobody plans on top of them. Use the same iCal links you already have in"
+" Church Board."
+msgstr ""
+"Los cultos, feriados o reuniones de Google Calendar aparecen junto a los "
+"eventos, para que nadie planifique encima. Use los mismos enlaces iCal que "
+"ya tiene en Church Board."
+
+#: templates/events/calendars.html:26 templates/events/settings.html:16
+msgid "Off"
+msgstr "Apagado"
+
+#: templates/events/calendars.html:26
+msgid "Problem"
+msgstr "Problema"
+
+#: templates/events/calendars.html:26
+msgid "Connected"
+msgstr "Conectado"
+
+#: templates/events/calendars.html:27
+#, python-format
+msgid "read %(t)s ago"
+msgstr "leído hace %(t)s"
+
+#: templates/events/calendars.html:28
+msgid "Remove this calendar from the app? It stays in Google."
+msgstr "¿Quitar este calendario de la aplicación? En Google se queda."
+
+#: templates/events/calendars.html:28 templates/events/report_form.html:34
+msgid "Remove"
+msgstr "Quitar"
+
+#: templates/events/calendars.html:30
+msgid "None yet."
+msgstr "Todavía ninguno."
+
+#: templates/events/calendars.html:31
+msgid "Read them again now"
+msgstr "Leerlos otra vez ahora"
+
+#: templates/events/calendars.html:32
+msgid "Where do I find the link in Google Calendar?"
+msgstr "¿Dónde encuentro el enlace en Google Calendar?"
+
+#: templates/events/calendars.html:33
+msgid "On a computer, open Google Calendar → Settings."
+msgstr "En una computadora, abra Google Calendar → Configuración."
+
+#: templates/events/calendars.html:34
+msgid "On the left, click the calendar's name, then “Integrate calendar”."
+msgstr ""
+"A la izquierda, toque el nombre del calendario y luego “Integrar el "
+"calendario”."
+
+#: templates/events/calendars.html:35
+msgid "Copy “Secret address in iCal format”. Treat it like a password."
+msgstr ""
+"Copie la “Dirección secreta en formato iCal”. Trátela como una contraseña."
 
 #: templates/events/email_settings.html:4 templates/events/settings.html:15
 msgid "Email reminders"
@@ -1707,40 +2385,16 @@ msgstr ""
 msgid "Save and send me a test email"
 msgstr "Guardar y enviarme un correo de prueba"
 
-#: templates/events/event_detail.html:3
-msgid "Back to the list"
-msgstr "Volver a la lista"
-
-#: templates/events/event_detail.html:8
-msgid "Copy this event"
-msgstr "Copiar este evento"
-
-#: templates/events/event_detail.html:13
-msgid "Draft"
-msgstr "Borrador"
-
-#: templates/events/event_detail.html:14
-msgid "Sent for approval"
-msgstr "Enviado para aprobación"
-
-#: templates/events/event_detail.html:15
-msgid "Event approved"
-msgstr "Evento aprobado"
-
-#: templates/events/event_detail.html:17
-msgid "Ready"
-msgstr "Listo"
-
-#: templates/events/event_detail.html:22
+#: templates/events/event_detail.html:19
 msgid "Comment from"
 msgstr "Comentario de"
 
-#: templates/events/event_detail.html:30
+#: templates/events/event_detail.html:27
 #, python-format
 msgid "%(d)s is already full in the region."
 msgstr "El %(d)s ya está lleno en la región."
 
-#: templates/events/event_detail.html:31
+#: templates/events/event_detail.html:28
 msgid ""
 "You can change the date, or ask the Regional Events Rep / Overseer for an "
 "exception."
@@ -1748,120 +2402,136 @@ msgstr ""
 "Puede cambiar la fecha, o pedir una excepción al Encargado regional / "
 "Supervisor."
 
-#: templates/events/event_detail.html:33
+#: templates/events/event_detail.html:30
 msgid "Change the date"
 msgstr "Cambiar la fecha"
 
-#: templates/events/event_detail.html:35
+#: templates/events/event_detail.html:32
 msgid "Ask for an exception instead"
 msgstr "Pedir una excepción"
 
-#: templates/events/event_detail.html:37
+#: templates/events/event_detail.html:34
 msgid "Why do you need this day?"
 msgstr "¿Por qué necesita este día?"
 
-#: templates/events/event_detail.html:38
+#: templates/events/event_detail.html:35
 msgid "Send and ask for an exception"
 msgstr "Enviar y pedir excepción"
 
-#: templates/events/event_detail.html:42
+#: templates/events/event_detail.html:39
 msgid "When you finish the changes, send it again."
 msgstr "Cuando termine los cambios, envíelo de nuevo."
 
-#: templates/events/event_detail.html:42
+#: templates/events/event_detail.html:39
 msgid "This event has NOT been sent yet. Check the details, then send it."
 msgstr ""
 "Este evento NO ha sido enviado todavía. Revise los detalles y luego envíelo."
 
-#: templates/events/event_detail.html:44
+#: templates/events/event_detail.html:41 templates/events/event_form.html:104
 msgid "Send for approval"
 msgstr "Enviar para aprobación"
 
-#: templates/events/event_detail.html:51
+#: templates/events/event_detail.html:48
 msgid "Delete this draft? This cannot be undone."
 msgstr "¿Eliminar este borrador? No se puede deshacer."
 
-#: templates/events/event_detail.html:51
+#: templates/events/event_detail.html:48
 msgid "Delete draft"
 msgstr "Eliminar borrador"
 
-#: templates/events/event_detail.html:59
+#: templates/events/event_detail.html:56
 msgid "Waiting for the Regional Events Rep or the Overseer to approve it."
 msgstr "Esperando que el Encargado regional o el Supervisor lo apruebe."
 
-#: templates/events/event_detail.html:61
+#: templates/events/event_detail.html:58
 msgid "Take it back to make changes? You will need to send it again."
 msgstr "¿Devolverlo para hacer cambios? Tendrá que enviarlo otra vez."
 
-#: templates/events/event_detail.html:61
+#: templates/events/event_detail.html:58
 msgid "Take back to edit"
 msgstr "Devolver para editar"
 
-#: templates/events/event_detail.html:67
+#: templates/events/event_detail.html:64
 msgid "Change requested"
 msgstr "Cambio solicitado"
 
-#: templates/events/event_detail.html:69
+#: templates/events/event_detail.html:66
 msgid "Cancel this event"
 msgstr "Cancelar este evento"
 
-#: templates/events/event_detail.html:70
+#: templates/events/event_detail.html:67
 msgid "New date"
 msgstr "Nueva fecha"
 
-#: templates/events/event_detail.html:71
+#: templates/events/event_detail.html:68
 msgid "New start time"
 msgstr "Nueva hora de inicio"
 
-#: templates/events/event_detail.html:72
+#: templates/events/event_detail.html:69
 msgid "New end time"
 msgstr "Nueva hora de fin"
 
-#: templates/events/event_detail.html:73
+#: templates/events/event_detail.html:70
 msgid "New place"
 msgstr "Nuevo lugar"
 
-#: templates/events/event_detail.html:75
+#: templates/events/event_detail.html:72
 msgid "Reason"
 msgstr "Motivo"
 
-#: templates/events/event_detail.html:78
+#: templates/events/event_detail.html:75
 msgid "Comment (optional)"
 msgstr "Comentario (opcional)"
 
-#: templates/events/event_detail.html:79
+#: templates/events/event_detail.html:76
 msgid "Approve as an exception if the new day is full"
 msgstr "Aprobar como excepción si el nuevo día está lleno"
 
-#: templates/events/event_detail.html:81
+#: templates/events/event_detail.html:78
 msgid "Approve change"
 msgstr "Aprobar cambio"
 
-#: templates/events/event_detail.html:82
+#: templates/events/event_detail.html:79
 msgid "Don't approve"
 msgstr "No aprobar"
 
-#: templates/events/event_detail.html:85
+#: templates/events/event_detail.html:82
 msgid "The event stays as it is until the change is approved."
 msgstr "El evento se queda como está hasta que se apruebe el cambio."
 
-#: templates/events/event_detail.html:92
-msgid "Review"
-msgstr "Revisión"
+#: templates/events/event_detail.html:89
+msgid "Waiting for the church to fix it"
+msgstr "Esperando que la iglesia lo corrija"
 
-#: templates/events/event_detail.html:94
+#: templates/events/event_detail.html:89
+msgid "Approve this event?"
+msgstr "¿Aprobar este evento?"
+
+#: templates/events/event_detail.html:91
 msgid "This church asks for an exception (day is full)"
 msgstr "Esta iglesia pide una excepción (el día está lleno)"
 
+#: templates/events/event_detail.html:94
+msgid "If you approve it, this happens automatically:"
+msgstr "Si lo aprueba, esto pasa automáticamente:"
+
+#: templates/events/event_detail.html:96
+msgid "The graphic designer is asked to make the flyer."
+msgstr "Se le pide el flyer al diseñador gráfico."
+
+#: templates/events/event_detail.html:97
+msgid "The media team is asked who can go."
+msgstr "Se le pregunta al equipo de medios quién puede ir."
+
 #: templates/events/event_detail.html:98
-msgid "Comment for the church"
-msgstr "Comentario para la iglesia"
+msgid "The person in charge of funds is told."
+msgstr "Se le avisa a la persona encargada de los fondos."
 
 #: templates/events/event_detail.html:99
-msgid "Required if you ask for changes or decline"
-msgstr "Obligatorio si pide cambios o rechaza"
+msgid "Other churches see that it needs help."
+msgstr "Las otras iglesias ven que necesita ayuda."
 
-#: templates/events/event_detail.html:101
+#: templates/events/event_detail.html:103
 #, python-format
 msgid ""
 "Approve as an exception (this day already has %(max_per_day)s or more "
@@ -1870,128 +2540,59 @@ msgstr ""
 "Aprobar como excepción (este día ya tiene %(max_per_day)s o más eventos)"
 
 #: templates/events/event_detail.html:105
+msgid "The flyer is good too (see it below)"
+msgstr "El flyer también está bien (véalo abajo)"
+
+#: templates/events/event_detail.html:106
 msgid "Approve"
 msgstr "Aprobar"
 
-#: templates/events/event_detail.html:108
+#: templates/events/event_detail.html:107
+msgid "Something isn't right?"
+msgstr "¿Algo no está bien?"
+
+#: templates/events/event_detail.html:111
+#: templates/events/event_detail.html:242
 msgid "Ask for changes"
 msgstr "Pedir cambios"
 
-#: templates/events/event_detail.html:111
+#: templates/events/event_detail.html:112
 msgid "Decline this event?"
 msgstr "¿Rechazar este evento?"
 
-#: templates/events/event_detail.html:111
+#: templates/events/event_detail.html:112
 msgid "Decline"
 msgstr "Rechazar"
 
-#: templates/events/event_detail.html:114
-msgid "Cancel this event? The church will be notified."
-msgstr "¿Cancelar este evento? Se notificará a la iglesia."
+#: templates/events/event_detail.html:113
+msgid "Change it myself"
+msgstr "Cambiarlo yo"
 
-#: templates/events/event_detail.html:114
-msgid "Cancel event"
-msgstr "Cancelar evento"
-
-#: templates/events/event_detail.html:116
-msgid "Change date / details"
-msgstr "Cambiar fecha / detalles"
-
-#: templates/events/event_detail.html:118
-msgid ""
-"If you change the date yourself, it does not need to be approved again. The "
-"church is notified."
-msgstr ""
-"Si usted cambia la fecha, no necesita aprobarse de nuevo. Se notifica a la "
-"iglesia."
-
-#: templates/events/event_detail.html:131
-msgid "Expected attendance"
-msgstr "Asistencia esperada"
-
-#: templates/events/event_detail.html:132
-msgid "Needs help from other churches"
-msgstr "Necesita ayuda de otras iglesias"
-
-#: templates/events/event_detail.html:134
-msgid "Also that day in the region"
-msgstr "También ese día en la región"
-
-#: templates/events/event_detail.html:142 templates/events/flyer_queue.html:6
-msgid "Due"
-msgstr "Entrega"
-
-#: templates/events/event_detail.html:143
-msgid "The final deadline for the flyer has passed."
-msgstr "La fecha límite final del flyer ya pasó."
-
-#: templates/events/event_detail.html:144
-msgid "The flyer is due. Please upload it soon."
-msgstr "El flyer ya debe entregarse. Por favor súbalo pronto."
-
-#: templates/events/event_detail.html:148
-#: templates/events/public_event.html:12
-msgid "Open flyer (PDF)"
-msgstr "Abrir flyer (PDF)"
-
-#: templates/events/event_detail.html:149
-#: templates/events/event_detail.html:174 templates/events/flyer_queue.html:11
-msgid "Version"
-msgstr "Versión"
-
-#: templates/events/event_detail.html:158 templates/events/flyer_queue.html:14
-msgid "Approve flyer"
-msgstr "Aprobar flyer"
-
-#: templates/events/event_detail.html:159 templates/events/flyer_queue.html:15
-msgid "Or: what needs to be adjusted?"
-msgstr "O: ¿qué hay que ajustar?"
-
-#: templates/events/event_detail.html:160 templates/events/flyer_queue.html:16
-msgid "Send to graphic designer"
-msgstr "Enviar al diseñador gráfico"
-
-#: templates/events/event_detail.html:166
-msgid "Upload a new version"
-msgstr "Subir una nueva versión"
-
-#: templates/events/event_detail.html:166
-msgid "Upload the flyer"
-msgstr "Subir el flyer"
-
-#: templates/events/event_detail.html:173
-msgid "Earlier versions"
-msgstr "Versiones anteriores"
-
-#: templates/events/event_detail.html:182 templates/events/report_form.html:4
-msgid "Post-event report"
-msgstr "Informe del evento"
-
-#: templates/events/event_detail.html:185
+#: templates/events/event_detail.html:125
 msgid "Sent by"
 msgstr "Enviado por"
 
-#: templates/events/event_detail.html:187
+#: templates/events/event_detail.html:127
 msgid "Churches that supported"
 msgstr "Iglesias que apoyaron"
 
-#: templates/events/event_detail.html:191
+#: templates/events/event_detail.html:131
 msgid "Something is wrong? Send it back for corrections"
 msgstr "¿Algo está mal? Devuélvalo para correcciones"
 
-#: templates/events/event_detail.html:193
+#: templates/events/event_detail.html:133
 msgid "What needs to be corrected?"
 msgstr "¿Qué hay que corregir?"
 
-#: templates/events/event_detail.html:194
+#: templates/events/event_detail.html:134
 msgid "Send back"
 msgstr "Devolver"
 
-#: templates/events/event_detail.html:197 templates/events/report_form.html:6
+#: templates/events/event_detail.html:137 templates/events/report_form.html:6
 msgid "Corrections requested"
 msgstr "Se pidieron correcciones"
 
-#: templates/events/event_detail.html:199
+#: templates/events/event_detail.html:139
 msgid ""
 "After the event, tell the region how it went: attendance, invites, cost, the"
 " fragrance (testimonies) and photos."
@@ -1999,23 +2600,117 @@ msgstr ""
 "Después del evento, cuente a la región cómo les fue: asistencia, "
 "invitaciones, costo, la fragancia (testimonios) y fotos."
 
-#: templates/events/event_detail.html:200
+#: templates/events/event_detail.html:140
 msgid "Continue the report"
 msgstr "Continuar el informe"
 
-#: templates/events/event_detail.html:200
+#: templates/events/event_detail.html:140
 msgid "Fill in the report"
 msgstr "Llenar el informe"
 
-#: templates/events/event_detail.html:201
+#: templates/events/event_detail.html:141
 msgid "The church has not sent the report yet."
 msgstr "La iglesia todavía no ha enviado el informe."
 
-#: templates/events/event_detail.html:207
+#: templates/events/event_detail.html:155
+msgid "Expected attendance"
+msgstr "Asistencia esperada"
+
+#: templates/events/event_detail.html:156
+#: templates/events/public_event.html:11
+msgid "Needs help from other churches"
+msgstr "Necesita ayuda de otras iglesias"
+
+#: templates/events/event_detail.html:160
+msgid "Also that day in the region"
+msgstr "También ese día en la región"
+
+#: templates/events/event_detail.html:167 templates/events/event_form.html:63
+msgid "Flyer or invitation"
+msgstr "Flyer o invitación"
+
+#: templates/events/event_detail.html:168
+msgid ""
+"The graphic designer will make it. They're told as soon as the event is "
+"approved."
+msgstr ""
+"Lo hará el diseñador gráfico. Se le avisa en cuanto se aprueba el evento."
+
+#: templates/events/event_detail.html:169
+msgid "What the church asks for"
+msgstr "Lo que pide la iglesia"
+
+#: templates/events/event_detail.html:170 templates/events/home.html:19
+msgid "Due"
+msgstr "Entrega"
+
+#: templates/events/event_detail.html:170
+msgid "Final deadline"
+msgstr "Fecha límite final"
+
+#: templates/events/event_detail.html:171
+msgid "The final deadline for the flyer has passed."
+msgstr "La fecha límite final del flyer ya pasó."
+
+#: templates/events/event_detail.html:172
+msgid "The flyer is due. Please upload it soon."
+msgstr "El flyer ya debe entregarse. Por favor súbalo pronto."
+
+#: templates/events/event_detail.html:176
+#: templates/events/public_event.html:13
+msgid "Open flyer (PDF)"
+msgstr "Abrir flyer (PDF)"
+
+#: templates/events/event_detail.html:177
+#: templates/events/event_detail.html:202
+msgid "Version"
+msgstr "Versión"
+
+#: templates/events/event_detail.html:179
+msgid "Adjustments needed"
+msgstr "Ajustes necesarios"
+
+#: templates/events/event_detail.html:186
+msgid "Approve flyer"
+msgstr "Aprobar flyer"
+
+#: templates/events/event_detail.html:187
+msgid "Or: what needs to be adjusted?"
+msgstr "O: ¿qué hay que ajustar?"
+
+#: templates/events/event_detail.html:188
+msgid "Send to graphic designer"
+msgstr "Enviar al diseñador gráfico"
+
+#: templates/events/event_detail.html:194
+msgid "Upload the finished flyer"
+msgstr "Subir el flyer terminado"
+
+#: templates/events/event_detail.html:194
+msgid "Upload a new version"
+msgstr "Subir una nueva versión"
+
+#: templates/events/event_detail.html:196
+msgid "Upload"
+msgstr "Subir"
+
+#: templates/events/event_detail.html:201
+msgid "Earlier versions"
+msgstr "Versiones anteriores"
+
+#: templates/events/event_detail.html:213
+msgid "Copy this event"
+msgstr "Copiar este evento"
+
+#: templates/events/event_detail.html:214
+msgid "Save as a template"
+msgstr "Guardar como plantilla"
+
+#: templates/events/event_detail.html:219
 msgid "Need to change or cancel this approved event?"
 msgstr "¿Necesita cambiar o cancelar este evento aprobado?"
 
-#: templates/events/event_detail.html:208
+#: templates/events/event_detail.html:220
 msgid ""
 "The Regional Events Rep and the Overseer will be notified. The event stays "
 "as it is until they approve."
@@ -2023,24 +2718,64 @@ msgstr ""
 "Se notificará al Encargado regional y al Supervisor. El evento se queda como"
 " está hasta que lo aprueben."
 
-#: templates/events/event_detail.html:218
+#: templates/events/event_detail.html:230
 msgid "Send request"
 msgstr "Enviar solicitud"
 
-#: templates/events/event_detail.html:224
+#: templates/events/event_detail.html:236
+msgid "Change or cancel this event"
+msgstr "Cambiar o cancelar este evento"
+
+#: templates/events/event_detail.html:237
+msgid ""
+"If you change the date yourself, it does not need to be approved again. The "
+"church is notified."
+msgstr ""
+"Si usted cambia la fecha, no necesita aprobarse de nuevo. Se notifica a la "
+"iglesia."
+
+#: templates/events/event_detail.html:238
+msgid "Change date / details"
+msgstr "Cambiar fecha / detalles"
+
+#: templates/events/event_detail.html:240
+msgid "Comment for the church"
+msgstr "Comentario para la iglesia"
+
+#: templates/events/event_detail.html:243
+msgid "Cancel this event? The church will be notified."
+msgstr "¿Cancelar este evento? Se notificará a la iglesia."
+
+#: templates/events/event_detail.html:243
+msgid "Cancel event"
+msgstr "Cancelar evento"
+
+#: templates/events/event_detail.html:249
 msgid "History"
 msgstr "Historial"
-
-#: templates/events/event_form.html:3 templates/events/event_list.html:5
-#: templates/events/home.html:24
-msgid "Add an event"
-msgstr "Agregar un evento"
 
 #: templates/events/event_form.html:3
 msgid "Edit event"
 msgstr "Editar evento"
 
-#: templates/events/event_form.html:4
+#: templates/events/event_form.html:7
+msgid "Do you repeat this event? Start from a template"
+msgstr "¿Es un evento que repiten? Empiece con una plantilla"
+
+#: templates/events/event_form.html:8
+msgid "all churches"
+msgstr "todas las iglesias"
+
+#: templates/events/event_form.html:11
+#, python-format
+msgid ""
+"From the template “%(t)s”. Everything is filled in: pick the date and change"
+" what you need."
+msgstr ""
+"De la plantilla “%(t)s”. Todo está lleno: elija la fecha y cambie lo que "
+"necesite."
+
+#: templates/events/event_form.html:12
 #, python-format
 msgid ""
 "Copying “%(t)s” (%(d)s). Everything is filled in — pick the new date and "
@@ -2049,131 +2784,216 @@ msgstr ""
 "Copiando “%(t)s” (%(d)s). Todo está lleno — elija la nueva fecha y cambie lo"
 " que necesite."
 
-#: templates/events/event_form.html:5
-msgid ""
-"Fill in the details. It is saved as a draft — you can send it for approval "
-"on the next screen."
-msgstr ""
-"Llene los detalles. Se guarda como borrador — podrá enviarlo para aprobación"
-" en la siguiente pantalla."
+#: templates/events/event_form.html:13
+msgid "Something is missing. Look for the red notes below."
+msgstr "Falta algo. Busque las notas en rojo abajo."
 
-#: templates/events/event_form.html:29
-msgid "Use the same flyer"
-msgstr "Usar el mismo flyer"
+#: templates/events/event_form.html:20
+msgid "What"
+msgstr "Qué"
 
-#: templates/events/event_form.html:32
-msgid ""
-"It will be sent for review again. If the date or time on the flyer changed, "
-"upload the updated version afterwards."
-msgstr ""
-"Se enviará a revisión otra vez. Si la fecha o la hora del flyer cambió, suba"
-" la versión actualizada después."
+#: templates/events/event_form.html:21
+msgid "What is it?"
+msgstr "¿Qué es?"
+
+#: templates/events/event_form.html:24 templates/events/results.html:11
+msgid "Type of event"
+msgstr "Tipo de evento"
+
+#: templates/events/event_form.html:36
+msgid "When"
+msgstr "Cuándo"
 
 #: templates/events/event_form.html:37
+msgid "When and where?"
+msgstr "¿Cuándo y dónde?"
+
+#: templates/events/event_form.html:42
+msgid "Ask for an exception? Say why you need this day"
+msgstr "¿Pedir una excepción? Diga por qué necesitan este día"
+
+#: templates/events/event_form.html:44
+msgid "Leave it empty and pick another date if you can."
+msgstr "Si puede, déjelo vacío y elija otra fecha."
+
+#: templates/events/event_form.html:54
+msgid "It repeats: add another date"
+msgstr "Se repite: agregar otra fecha"
+
+#: templates/events/event_form.html:59
+msgid "Needs"
+msgstr "Ayuda"
+
+#: templates/events/event_form.html:60
+msgid "What do you need?"
+msgstr "¿Qué necesitan?"
+
+#: templates/events/event_form.html:61
+msgid ""
+"Tick only what you need. Each team is told automatically when the event is "
+"approved."
+msgstr ""
+"Marque solo lo que necesitan. A cada equipo se le avisa automáticamente "
+"cuando se aprueba el evento."
+
+#: templates/events/event_form.html:69
+msgid "Use the same flyer as last time"
+msgstr "Usar el mismo flyer de la última vez"
+
+#: templates/events/event_form.html:71
+msgid "Upload it now (or later, from the event's page)"
+msgstr "Súbalo ahora (o después, desde la página del evento)"
+
+#: templates/events/event_form.html:77
+msgid "Help from other churches"
+msgstr "Ayuda de otras iglesias"
+
+#: templates/events/event_form.html:80
+msgid "The media team"
+msgstr "El equipo de medios"
+
+#: templates/events/event_form.html:88
+msgid ""
+"Once the event is approved you'll get the form to fill in, right here in the"
+" app."
+msgstr ""
+"Cuando se apruebe el evento, recibirá el formulario para llenar aquí mismo "
+"en la aplicación."
+
+#: templates/events/event_form.html:91
+msgid "Send"
+msgstr "Enviar"
+
+#: templates/events/event_form.html:92
+msgid "Who is in charge?"
+msgstr "¿Quién está a cargo?"
+
+#: templates/events/event_form.html:99
 msgid "Move it anyway (approve as an exception to the daily limit)"
 msgstr "Moverlo de todos modos (aprobar como excepción al límite diario)"
 
-#: templates/events/event_form.html:41 templates/events/review_queue.html:12
+#: templates/events/event_form.html:101
+msgid "We do this event often: save it as a template"
+msgstr "Hacemos este evento a menudo: guardarlo como plantilla"
+
+#: templates/events/event_form.html:104
+msgid "Add to the calendar"
+msgstr "Agregar al calendario"
+
+#: templates/events/event_form.html:105 templates/events/event_form.html:108
+#: templates/events/report_form.html:40
+msgid "Save and finish later"
+msgstr "Guardar y terminar después"
+
+#: templates/events/event_form.html:107
+msgid "Save and send it again"
+msgstr "Guardar y enviarlo otra vez"
+
+#: templates/events/event_form.html:109
+msgid "Save changes"
+msgstr "Guardar cambios"
+
+#: templates/events/event_form.html:113
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: templates/events/event_list.html:10 templates/events/regional.html:6
-msgid "Deadline to send"
-msgstr "Fecha límite para enviar"
+#: templates/events/event_list.html:6 templates/events/templates.html:4
+msgid "Templates"
+msgstr "Plantillas"
 
-#: templates/events/event_list.html:16
-msgid "All statuses"
-msgstr "Todos los estados"
+#: templates/events/event_list.html:11
+msgid "Send events for this period by"
+msgstr "Envíe los eventos de este período antes del"
 
-#: templates/events/event_list.html:26
+#: templates/events/event_list.html:11
+msgid "The deadline for this period was"
+msgstr "La fecha límite de este período fue el"
+
+#: templates/events/event_list.html:20
+msgid "to approve"
+msgstr "por aprobar"
+
+#: templates/events/event_list.html:20
+msgid "sent late"
+msgstr "enviados tarde"
+
+#: templates/events/event_list.html:20
+msgid "all approved"
+msgstr "todos aprobados"
+
+#: templates/events/event_list.html:21
+msgid "Nothing sent"
+msgstr "Nada enviado"
+
+#: templates/events/event_list.html:29
 #, python-format
 msgid "%(n)s draft has not been sent yet."
 msgid_plural "%(n)s drafts have not been sent yet."
 msgstr[0] "%(n)s borrador no ha sido enviado."
 msgstr[1] "%(n)s borradores no han sido enviados."
 
-#: templates/events/event_list.html:28
+#: templates/events/event_list.html:33
 msgid "Send all drafts for approval?"
 msgstr "¿Enviar todos los borradores para aprobación?"
 
-#: templates/events/event_list.html:28
+#: templates/events/event_list.html:33
 msgid "Send all for approval"
 msgstr "Enviar todos para aprobación"
 
-#: templates/events/event_list.html:32
+#: templates/events/event_list.html:39
+msgid "All"
+msgstr "Todos"
+
+#: templates/events/event_list.html:46
 msgid "No events here yet."
 msgstr "Todavía no hay eventos aquí."
 
-#: templates/events/flyer_queue.html:3
-msgid "Flyers to review"
-msgstr "Flyers por revisar"
-
-#: templates/events/flyer_queue.html:7
-msgid "Open event"
-msgstr "Abrir evento"
-
-#: templates/events/flyer_queue.html:19
-msgid "No flyers waiting."
-msgstr "No hay flyers esperando."
-
-#: templates/events/home.html:3
+#: templates/events/home.html:5
 #, python-format
 msgid "Hello, %(name)s"
 msgstr "Hola, %(name)s"
 
-#: templates/events/home.html:7
-msgid "What you need to do"
-msgstr "Lo que tiene que hacer"
+#: templates/events/home.html:15
+msgid "Show all"
+msgstr "Ver todo"
 
-#: templates/events/home.html:12
+#: templates/events/home.html:26
 msgid "All caught up. Nothing waiting for you right now."
 msgstr "Todo al día. No tiene nada pendiente ahora."
 
-#: templates/events/home.html:19
-msgid "Next quarter"
-msgstr "Próximo trimestre"
-
-#: templates/events/home.html:20
-msgid "Events must be sent by"
-msgstr "Los eventos deben enviarse antes del"
-
-#: templates/events/home.html:21
-#, python-format
-msgid "%(days)s day left"
-msgid_plural "%(days)s days left"
-msgstr[0] "Queda %(days)s día"
-msgstr[1] "Quedan %(days)s días"
-
-#: templates/events/home.html:22
-msgid "Deadline passed — new events will be marked late"
-msgstr "La fecha límite pasó — los eventos nuevos se marcarán como tarde"
-
-#: templates/events/home.html:28
-msgid "How it works"
-msgstr "Cómo funciona"
-
-#: templates/events/home.html:30
-msgid "Add each event for the quarter (it is saved as a draft)."
-msgstr "Agregue cada evento del trimestre (se guarda como borrador)."
-
-#: templates/events/home.html:31
-msgid "Press “Send for approval”. Max 2 events per day in the region."
-msgstr ""
-"Presione “Enviar para aprobación”. Máximo 2 eventos por día en la región."
-
 #: templates/events/home.html:32
-msgid ""
-"Upload the flyer — at least 2 weeks before the event (1 week at the latest)."
-msgstr ""
-"Suba el flyer — al menos 2 semanas antes del evento (1 semana como máximo)."
+msgid "Plan"
+msgstr "Plan"
 
 #: templates/events/home.html:33
-msgid ""
-"You'll get a notification when it's approved or if something needs changing."
-msgstr ""
-"Recibirá una notificación cuando sea aprobado o si algo necesita cambiarse."
+#, python-format
+msgid "%(n)s event sent"
+msgid_plural "%(n)s events sent"
+msgstr[0] "%(n)s evento enviado"
+msgstr[1] "%(n)s eventos enviados"
 
-#: templates/events/home.html:39
+#: templates/events/home.html:33
+#, python-format
+msgid "%(n)s draft"
+msgid_plural "%(n)s drafts"
+msgstr[0] "%(n)s borrador"
+msgstr[1] "%(n)s borradores"
+
+#: templates/events/home.html:34
+msgid "send them by"
+msgstr "envíelos antes del"
+
+#: templates/events/home.html:34
+#, python-format
+msgid "the deadline was %(d)s (you can still send them, marked late)"
+msgstr ""
+"la fecha límite fue el %(d)s (todavía puede enviarlos; quedan como tarde)"
+
+#: templates/events/home.html:41
+msgid "Other churches need a hand"
+msgstr "Otras iglesias necesitan ayuda"
+
+#: templates/events/home.html:50
 msgid "Coming up"
 msgstr "Próximos eventos"
 
@@ -2209,31 +3029,6 @@ msgstr ""
 msgid "No notifications yet."
 msgstr "Todavía no hay notificaciones."
 
-#: templates/events/post_reports.html:3
-msgid "Post-event reports"
-msgstr "Informes de eventos"
-
-#: templates/events/post_reports.html:6
-#, python-format
-msgid "%(s)s sent · %(m)s missing"
-msgstr "%(s)s enviados · %(m)s pendientes"
-
-#: templates/events/post_reports.html:12
-msgid "Totals (sent reports)"
-msgstr "Totales (informes enviados)"
-
-#: templates/events/post_reports.html:19
-msgid "Report started, not sent"
-msgstr "Informe empezado, no enviado"
-
-#: templates/events/post_reports.html:20
-msgid "No report yet"
-msgstr "Sin informe"
-
-#: templates/events/post_reports.html:22
-msgid "No past approved events in this quarter."
-msgstr "No hay eventos aprobados pasados en este trimestre."
-
 #: templates/events/public_calendar.html:2
 #: templates/events/public_calendar.html:4
 msgid "Events calendar"
@@ -2247,69 +3042,25 @@ msgstr "Eventos aprobados de todas las iglesias de la región."
 msgid "Leaders: log in"
 msgstr "Líderes: entrar"
 
-#: templates/events/regional.html:3
-msgid "Region overview"
-msgstr "Resumen de la región"
+#: templates/events/public_event.html:11
+msgid "Call"
+msgstr "Llame a"
 
-#: templates/events/regional.html:10
-msgid "Sent?"
-msgstr "¿Enviado?"
-
-#: templates/events/regional.html:10
-msgid "Events"
-msgstr "Eventos"
-
-#: templates/events/regional.html:10
-msgid "Drafts"
-msgstr "Borradores"
-
-#: templates/events/regional.html:10
-msgid "Changes"
-msgstr "Cambios"
-
-#: templates/events/regional.html:10
-msgid "Ready (with flyer)"
-msgstr "Listos (con flyer)"
-
-#: templates/events/regional.html:14
-msgid "Nothing sent"
-msgstr "Nada enviado"
-
-#: templates/events/regional.html:14
-msgid "Sent (some late)"
-msgstr "Enviado (algunos tarde)"
-
-#: templates/events/regional.html:20
-msgid "Full days"
-msgstr "Días llenos"
-
-#: templates/events/regional.html:22
-msgid "Exceptions requested"
-msgstr "Excepciones solicitadas"
-
-#: templates/events/regional.html:24
-msgid "Exceptions approved"
-msgstr "Excepciones aprobadas"
+#: templates/events/report_form.html:4
+msgid "How did it go?"
+msgstr "¿Cómo les fue?"
 
 #: templates/events/report_form.html:9
 msgid "Attendance"
 msgstr "Asistencia"
 
-#: templates/events/report_form.html:18
-msgid "Results"
-msgstr "Resultados"
-
-#: templates/events/report_form.html:26
+#: templates/events/report_form.html:26 templates/events/results.html:29
 msgid "Cost"
 msgstr "Costo"
 
 #: templates/events/report_form.html:34
 msgid "Remove this photo?"
 msgstr "¿Quitar esta foto?"
-
-#: templates/events/report_form.html:34
-msgid "Remove"
-msgstr "Quitar"
 
 #: templates/events/report_form.html:39
 msgid ""
@@ -2323,44 +3074,61 @@ msgstr ""
 msgid "Send report"
 msgstr "Enviar informe"
 
-#: templates/events/report_form.html:40
-msgid "Save and finish later"
-msgstr "Guardar y terminar después"
+#: templates/events/results.html:9
+msgid "All churches"
+msgstr "Todas las iglesias"
 
-#: templates/events/reports.html:6
-msgid "Show"
-msgstr "Mostrar"
+#: templates/events/results.html:11
+msgid "All types"
+msgstr "Todos los tipos"
 
-#: templates/events/reports.html:11
+#: templates/events/results.html:17
+msgid "events held"
+msgstr "eventos realizados"
+
+#: templates/events/results.html:18
+msgid "people attended"
+msgstr "personas asistieron"
+
+#: templates/events/results.html:24
 #, python-format
-msgid "%(n)s event"
-msgid_plural "%(n)s events"
-msgstr[0] "%(n)s evento"
-msgstr[1] "%(n)s eventos"
+msgid "%(s)s with results · %(m)s still missing"
+msgstr "%(s)s con resultados · faltan %(m)s"
 
-#: templates/events/review_queue.html:4
-msgid ""
-"The Regional Events Rep or the Overseer can approve. Open an event to "
-"approve, ask for changes or decline."
-msgstr ""
-"El Encargado regional o el Supervisor pueden aprobar. Abra un evento para "
-"aprobar, pedir cambios o rechazar."
+#: templates/events/results.html:24
+#, python-format
+msgid "%(n)s event still to come"
+msgid_plural "%(n)s events still to come"
+msgstr[0] "falta %(n)s evento por realizarse"
+msgstr[1] "faltan %(n)s eventos por realizarse"
 
-#: templates/events/review_queue.html:6
-msgid "No events waiting."
-msgstr "No hay eventos esperando."
+#: templates/events/results.html:29
+msgid "Attended"
+msgstr "Asistieron"
 
-#: templates/events/review_queue.html:7
-msgid "Change requests"
-msgstr "Solicitudes de cambio"
+#: templates/events/results.html:29
+msgid "Missing"
+msgstr "Faltan"
 
-#: templates/events/review_queue.html:15
-msgid "No change requests."
-msgstr "No hay solicitudes de cambio."
+#: templates/events/results.html:37
+msgid "Event by event"
+msgstr "Evento por evento"
+
+#: templates/events/results.html:44
+msgid "Results missing"
+msgstr "Faltan los resultados"
+
+#: templates/events/results.html:47
+msgid "No events have taken place in this period yet."
+msgstr "Todavía no se ha realizado ningún evento en este período."
 
 #: templates/events/settings.html:5
-msgid "Rules"
-msgstr "Reglas"
+msgid "Who can log in, and what each person does."
+msgstr "Quién puede entrar y qué hace cada persona."
+
+#: templates/events/settings.html:7
+msgid "Church Board, Google Calendar and others."
+msgstr "Church Board, Google Calendar y otros."
 
 #: templates/events/settings.html:11
 msgid "App name, logo and main color."
@@ -2374,31 +3142,31 @@ msgstr "Enviar recordatorios y notificaciones por correo."
 msgid "On"
 msgstr "Activado"
 
-#: templates/events/settings.html:16
-msgid "Off"
-msgstr "Apagado"
+#: templates/events/settings.html:19
+msgid "Rules"
+msgstr "Reglas"
 
-#: templates/events/settings.html:20
+#: templates/events/settings.html:25
 msgid "Churches"
 msgstr "Iglesias"
 
-#: templates/events/settings.html:20 templates/events/settings.html:24
+#: templates/events/settings.html:25 templates/events/settings.html:29
 msgid "Add"
 msgstr "Agregar"
 
-#: templates/events/settings.html:21
+#: templates/events/settings.html:26
 msgid "users"
 msgstr "usuarios"
 
-#: templates/events/settings.html:21 templates/events/settings.html:28
+#: templates/events/settings.html:26 templates/events/settings.html:33
 msgid "inactive"
 msgstr "inactivo"
 
-#: templates/events/settings.html:24
+#: templates/events/settings.html:29
 msgid "Event types"
 msgstr "Tipos de evento"
 
-#: templates/events/settings.html:25
+#: templates/events/settings.html:30
 msgid ""
 "Turn on “Full report” for events that also report members who supported, "
 "fruits and Bible studies."
@@ -2406,13 +3174,53 @@ msgstr ""
 "Active “Informe completo” para los eventos que también reportan miembros que"
 " apoyaron, frutos y estudios bíblicos."
 
-#: templates/events/settings.html:31
+#: templates/events/settings.html:36
 msgid "Full report"
 msgstr "Informe completo"
 
-#: templates/events/settings.html:37
+#: templates/events/settings.html:42
 msgid "Quarter deadlines"
 msgstr "Fechas límite de los trimestres"
+
+#: templates/events/settings.html:43
+msgid "Only used when churches send their events every quarter."
+msgstr "Solo se usa cuando las iglesias envían sus eventos cada trimestre."
+
+#: templates/events/templates.html:5
+msgid ""
+"For events you repeat. Everything is filled in, even the flyer: you only "
+"pick the date."
+msgstr ""
+"Para eventos que repiten. Todo viene lleno, hasta el flyer: solo eligen la "
+"fecha."
+
+#: templates/events/templates.html:8
+msgid "For all churches"
+msgstr "Para todas las iglesias"
+
+#: templates/events/templates.html:9
+msgid "Use it"
+msgstr "Usarla"
+
+#: templates/events/templates.html:10
+msgid "Delete this template?"
+msgstr "¿Eliminar esta plantilla?"
+
+#: templates/events/templates.html:10
+msgid "Delete"
+msgstr "Eliminar"
+
+#: templates/events/templates.html:13
+msgid ""
+"No templates yet. Open an event you do often and press “Save as a template”,"
+" or tick the box when you add one."
+msgstr ""
+"Todavía no hay plantillas. Abra un evento que hacen a menudo y presione "
+"“Guardar como plantilla”, o marque la casilla al agregar uno."
+
+#: templates/events/type_form.html:7
+msgid "Icon"
+msgstr "Ícono"
 
 #: templates/offline.html:5
 msgid "No internet connection"
@@ -2425,18 +3233,3 @@ msgstr "Revise su Wi-Fi o datos móviles e intente de nuevo."
 #: templates/offline.html:7
 msgid "Try again"
 msgstr "Intentar de nuevo"
-
-#~ msgid "people served / helped"
-#~ msgstr "personas atendidas / ayudadas"
-
-#~ msgid "notes and testimonies"
-#~ msgstr "notas y testimonios"
-
-#~ msgid "Served"
-#~ msgstr "Atendidos"
-
-#~ msgid "Notes"
-#~ msgstr "Notas"
-
-#~ msgid "served"
-#~ msgstr "atendidos"

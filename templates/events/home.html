@@ -1,39 +1,50 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
-<h1>{% blocktranslate with name=user.first_name|default:user.username %}Hello, {{ name }}{% endblocktranslate %}</h1>
-<p class="muted">{{ user.get_role_display }}{% if church %} · {{ church }}{% endif %}</p>
+<div class="page-head">
+  <div>
+    <h1>{% blocktranslate with name=user.first_name|default:user.username %}Hello, {{ name }}{% endblocktranslate %}</h1>
+    <p class="muted" style="margin:.15rem 0 0">{{ user.get_role_display }}{% if user.church %} · {{ user.church }}{% endif %}</p>
+  </div>
+  {% if user.can_create_events %}<a class="btn big" href="{% url 'events:create' %}">{% icon "plus" %}{% translate "Add an event" %}</a>{% endif %}
+</div>
 
-<div class="card">
-  <h2 style="margin-top:0">{% translate "What you need to do" %}</h2>
-  <div class="todo">
-  {% for kind, text, urlname, extra in todo %}
-    <a class="{{ kind }}" href="{% url urlname %}{{ extra }}">{{ text }}</a>
-  {% empty %}
-    <div class="all-good">{% icon "check-circle" %}{% translate "All caught up. Nothing waiting for you right now." %}</div>
+{% for group in groups %}
+<section class="card">
+  <h2 class="card-title">{{ group.title }} <span class="count">{{ group.tasks|length }}</span></h2>
+  {% for t in group.tasks %}
+  {% if forloop.counter == 6 %}<details class="more"><summary>{% translate "Show all" %} ({{ group.tasks|length }})</summary>{% endif %}
+  <a class="task {{ t.tone }}" href="{{ t.url }}">
+    <span class="task-icon">{% icon t.icon %}</span>
+    <span class="task-text"><strong>{{ t.text }}</strong>
+      <span class="small">{{ t.event.title }} · {% if user.sees_all_churches or t.event.church_id != user.church_id %}{{ t.event.church }} · {% endif %}{{ t.event.date|date:"j M" }}{% if t.due %} · {% translate "Due" %} {{ t.due|date:"j M" }}{% endif %}</span></span>
+    {% icon "chevron-right" %}
+  </a>
+  {% if forloop.last and forloop.counter >= 6 %}</details>{% endif %}
   {% endfor %}
-  </div>
-</div>
+</section>
+{% empty %}
+<div class="card all-good">{% icon "check-circle" "lg" %}<span>{% translate "All caught up. Nothing waiting for you right now." %}</span></div>
+{% endfor %}
 
-<div class="grid">
-  <div class="card">
-    <h3>{% translate "Next quarter" %}: {{ upcoming.label }}</h3>
-    <p>{% translate "Events must be sent by" %} <strong>{{ upcoming.submission_deadline|date:"j F Y" }}</strong>
-      {% if upcoming.days_to_deadline >= 0 %}<br><span class="badge {% if upcoming.days_to_deadline <= 7 %}b-changes{% else %}b-submitted{% endif %}">{% blocktranslate count days=upcoming.days_to_deadline %}{{ days }} day left{% plural %}{{ days }} days left{% endblocktranslate %}</span>
-      {% else %}<br><span class="badge b-declined">{% translate "Deadline passed — new events will be marked late" %}</span>{% endif %}</p>
-    {% if user.is_church_user %}
-      <a class="btn big block" href="{% url 'events:create' %}">{% icon "plus" %}{% translate "Add an event" %}</a>
-    {% endif %}
-  </div>
-  <div class="card">
-    <h3>{% translate "How it works" %}</h3>
-    <ol class="small" style="padding-left:1.2rem;margin:0">
-      <li>{% translate "Add each event for the quarter (it is saved as a draft)." %}</li>
-      <li>{% translate "Press “Send for approval”. Max 2 events per day in the region." %}</li>
-      <li>{% translate "Upload the flyer — at least 2 weeks before the event (1 week at the latest)." %}</li>
-      <li>{% translate "You'll get a notification when it's approved or if something needs changing." %}</li>
-    </ol>
-  </div>
-</div>
+{% if plan %}
+<a class="card plan" href="{% url 'events:list' %}?{{ plan.period.query }}">
+  <span class="task-icon">{% icon "calendar" %}</span>
+  <span class="task-text"><strong>{% translate "Plan" %}: {{ plan.period.label }}</strong>
+    <span class="small">{% blocktranslate count n=plan.sent %}{{ n }} event sent{% plural %}{{ n }} events sent{% endblocktranslate %}{% if plan.drafts %} · {% blocktranslate count n=plan.drafts %}{{ n }} draft{% plural %}{{ n }} drafts{% endblocktranslate %}{% endif %} ·
+      {% if plan.days_left >= 0 %}{% translate "send them by" %} {{ plan.period.deadline|date:"j F" }}{% else %}{% blocktranslate with d=plan.period.deadline|date:"j F" %}the deadline was {{ d }} (you can still send them, marked late){% endblocktranslate %}{% endif %}</span></span>
+  {% icon "chevron-right" %}
+</a>
+{% endif %}
+
+{% if helping %}
+<section class="card">
+  <h2 class="card-title">{% icon "handshake" %}{% translate "Other churches need a hand" %}</h2>
+  {% for e in helping %}
+  <a class="task" href="{% url 'events:public_event' e.pk %}"><span class="task-icon">{% icon "handshake" %}</span>
+    <span class="task-text"><strong>{{ e.support_notes }}</strong><span class="small">{{ e.title }} · {{ e.church }} · {{ e.date|date:"j M" }}</span></span>{% icon "chevron-right" %}</a>
+  {% endfor %}
+</section>
+{% endif %}
 
 {% if next_events %}
 <h2>{% translate "Coming up" %}</h2>

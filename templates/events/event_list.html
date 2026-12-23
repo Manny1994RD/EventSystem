@@ -1,33 +1,47 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
-<div class="row spread">
-  <h1>{% if user.is_church_user %}{% translate "Our events" %}{% else %}{% translate "All events" %}{% endif %}</h1>
-  {% if user.is_church_user %}<a class="btn" href="{% url 'events:create' %}">{% icon "plus" %}{% translate "Add an event" %}</a>{% endif %}
+<div class="page-head">
+  <h1>{% translate "Events" %}</h1>
+  <div class="row">
+    {% if user.can_create_events %}<a class="btn ghost" href="{% url 'events:templates' %}">{% icon "copy" %}{% translate "Templates" %}</a>
+    <a class="btn" href="{% url 'events:create' %}">{% icon "plus" %}{% translate "Add an event" %}</a>{% endif %}
+  </div>
 </div>
-<div class="row spread card qnav">
-  <a class="btn ghost" href="?quarter={{ prev_q.pk }}">‹</a>
-  <div style="text-align:center"><strong>{{ quarter.label }}</strong><br>
-    <span class="small muted">{% translate "Deadline to send" %}: {{ quarter.submission_deadline|date:"j M Y" }}</span></div>
-  <a class="btn ghost" href="?quarter={{ next_q.pk }}">›</a>
-</div>
-<form class="row" method="get" style="margin-bottom:1rem">
-  <input type="hidden" name="quarter" value="{{ quarter.pk }}">
-  <select name="status" onchange="this.form.submit()" style="max-width:240px">
-    <option value="">{% translate "All statuses" %}</option>
-    {% for v, l in statuses %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}
-  </select>
-  {% if churches %}<select name="church" onchange="this.form.submit()" style="max-width:240px">
-    <option value="">{% translate "All churches" %}</option>
-    {% for c in churches %}<option value="{{ c.pk }}" {% if c.pk|stringformat:"s" == church_id %}selected{% endif %}>{{ c }}</option>{% endfor %}
-  </select>{% endif %}
-</form>
-{% if drafts_count %}
-<div class="msg warning row spread">
-  <span>{% blocktranslate count n=drafts_count %}{{ n }} draft has not been sent yet.{% plural %}{{ n }} drafts have not been sent yet.{% endblocktranslate %}</span>
-  <form method="post" action="{% url 'events:submit_all' %}">{% csrf_token %}<input type="hidden" name="quarter" value="{{ quarter.pk }}">
-    <button class="btn ok" data-confirm="{% translate 'Send all drafts for approval?' %}">{% translate "Send all for approval" %}</button></form>
+{% include "events/_period.html" %}
+{% if deadline %}<p class="small muted center">{% if deadline >= today %}{% translate "Send events for this period by" %} <strong>{{ deadline|date:"j F Y" }}</strong>{% else %}{% translate "The deadline for this period was" %} {{ deadline|date:"j F Y" }}{% endif %}</p>{% endif %}
+
+{% if churches %}
+<div class="church-grid">
+  {% for c in churches %}
+  <a class="church-card{% if c.church.pk|stringformat:'s' == church_id %} on{% endif %}" style="--church:{{ c.church.color }}"
+     href="?{{ period.query }}{% if c.church.pk|stringformat:'s' != church_id %}&church={{ c.church.pk }}{% endif %}">
+    <strong>{{ c.church }}</strong>
+    {% if c.total %}<span class="big-number">{{ c.total }}</span>
+      <span class="small muted">{% if c.waiting %}{{ c.waiting }} {% translate "to approve" %}{% elif c.late %}{{ c.late }} {% translate "sent late" %}{% else %}{% translate "all approved" %}{% endif %}</span>
+    {% else %}<span class="big-number muted">0</span><span class="small bad-text">{% translate "Nothing sent" %}</span>{% endif %}
+  </a>
+  {% endfor %}
 </div>
 {% endif %}
-{% for e in events %}{% include "events/_event_item.html" with show_church=user.sees_all_churches %}
-{% empty %}<div class="card muted">{% translate "No events here yet." %}</div>{% endfor %}
+
+{% if drafts %}
+<div class="msg warning row spread">
+  <span>{% blocktranslate count n=drafts|length %}{{ n }} draft has not been sent yet.{% plural %}{{ n }} drafts have not been sent yet.{% endblocktranslate %}</span>
+  <form method="post" action="{% url 'events:submit_all' %}">{% csrf_token %}
+    <input type="hidden" name="span" value="{{ period.span }}"><input type="hidden" name="on" value="{{ period.start|date:'Y-m-d' }}">
+    {% for e in drafts %}<input type="hidden" name="event" value="{{ e.pk }}">{% endfor %}
+    <button class="btn ok" data-confirm="{% translate 'Send all drafts for approval?' %}">{% icon "send" %}{% translate "Send all for approval" %}</button></form>
+</div>
+{% endif %}
+
+{% if chips|length > 1 or status %}
+<div class="chips">
+  <a href="?{{ period.query }}{% if church_id %}&church={{ church_id }}{% endif %}" class="{% if not status %}on{% endif %}">{% translate "All" %}</a>
+  {% for value, label, n in chips %}<a href="?{{ period.query }}{% if church_id %}&church={{ church_id }}{% endif %}&status={{ value }}" class="{% if value == status %}on{% endif %}">{{ label }} <span>{{ n }}</span></a>{% endfor %}
+</div>
+{% endif %}
+{% for e in events %}
+  {% ifchanged e.date|date:"Y-m" %}{% if period.span != "month" %}<h2 class="month-title">{{ e.date|date:"F Y" }}</h2>{% endif %}{% endifchanged %}
+  {% include "events/_event_item.html" with show_church=region %}
+{% empty %}<div class="card empty"><p>{% translate "No events here yet." %}</p>{% if user.can_create_events %}<a class="btn" href="{% url 'events:create' %}">{% icon "plus" %}{% translate "Add an event" %}</a>{% endif %}</div>{% endfor %}
 {% endblock %}

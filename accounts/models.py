@@ -9,6 +9,8 @@ class Role(models.TextChoices):
     REGIONAL_REP = "regional_rep", _("Regional Events Rep")
     OVERSEER = "overseer", _("Overseer")
     DESIGNER = "designer", _("Graphic Designer")
+    MEDIA = "media", _("Media Team")
+    FUNDS = "funds", _("Funds / Sponsorship")
     TECH_ADMIN = "tech_admin", _("Tech Admin")
 
 
@@ -24,6 +26,10 @@ class User(AbstractUser):
     )
     phone = models.CharField(_("phone"), max_length=30, blank=True)
     language = models.CharField(_("language"), max_length=5, choices=[("es", "Español"), ("en", "English")], default="es")
+    # Small churches: one person often does more than one job.
+    also_designer = models.BooleanField(_("also makes flyers and invitations"), default=False)
+    also_media = models.BooleanField(_("also in the media team"), default=False)
+    also_funds = models.BooleanField(_("also in charge of funds (patrocinio)"), default=False)
     is_app_admin = models.BooleanField(
         _("can manage users and settings"), default=False,
         help_text=_("Lets this person add users and churches and change settings."),
@@ -51,7 +57,19 @@ class User(AbstractUser):
 
     @property
     def is_designer(self):
-        return self.role == Role.DESIGNER
+        return self.role == Role.DESIGNER or self.also_designer
+
+    @property
+    def is_media(self):
+        return self.role == Role.MEDIA or self.also_media
+
+    @property
+    def is_funds(self):
+        return self.role == Role.FUNDS or self.also_funds
+
+    @property
+    def can_create_events(self):
+        return self.is_reviewer or bool(self.is_church_user and self.church_id)
 
     @property
     def can_manage(self):
@@ -59,4 +77,5 @@ class User(AbstractUser):
 
     @property
     def sees_all_churches(self):
-        return self.is_reviewer or self.is_designer or self.can_manage
+        return (self.is_reviewer or self.can_manage
+                or self.role in (Role.DESIGNER, Role.MEDIA, Role.FUNDS))

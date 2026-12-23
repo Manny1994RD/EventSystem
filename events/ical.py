@@ -20,7 +20,7 @@ def absolute_url(request, path):
 
 
 def _escape(text):
-    return (str(text).replace("\\", "\\\\").replace(";", "\;").replace(",", "\\,")
+    return (str(text).replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
             .replace("\r\n", "\\n").replace("\n", "\\n"))
 
 
@@ -85,7 +85,8 @@ def calendar_feed(request):
             f"LAST-MODIFIED:{_stamp(e.updated_at)}",
             f"DTSTART:{_stamp(start)}",
             f"DTEND:{_stamp(end)}",
-            f"SUMMARY:{_escape(e.title)}",
+            # In the region's calendar, say whose event it is (Church Board and phones only show the title).
+            f"SUMMARY:{_escape(e.title if church else f'{e.title} ({e.church})')}",
             f"LOCATION:{_escape(e.location)}",
             f"DESCRIPTION:{_escape(description)}",
             f"URL:{link}",

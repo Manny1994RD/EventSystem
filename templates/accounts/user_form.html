@@ -5,10 +5,12 @@
   {% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}
   <div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
   <div class="msg info small">
-    <strong>{% translate "Roles" %}:</strong><br>
+    <strong>{% translate "Roles" %}:</strong> {% translate "One person can do more than one job: tick the “also” boxes." %}<br>
     {% translate "Church Leader / Church Events Rep: add and send their church's events and flyers." %}<br>
     {% translate "Regional Events Rep / Overseer: approve events and flyers for the whole region, move dates, allow exceptions." %}<br>
     {% translate "Graphic Designer: fixes flyers sent back for adjustments." %}<br>
+    {% translate "Media Team: says who can go to each event that needs photos, video or sound." %}<br>
+    {% translate "Funds / Sponsorship: sends the patrocinio form and approves the funds." %}<br>
     {% translate "Tech Admin: manages the system." %}
   </div>
   <div class="row"><button class="btn">{% translate "Save" %}</button><a class="btn ghost" href="{% url 'users' %}">{% translate "Back" %}</a></div>

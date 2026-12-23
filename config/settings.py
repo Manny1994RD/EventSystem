@@ -64,6 +64,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "events.middleware.LanAddressMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "events.middleware.SettingsCacheMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",

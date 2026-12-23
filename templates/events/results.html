@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-head"><h1>{% translate "Results" %}</h1>
+  <div class="row"><a class="btn ghost" href="{% url 'events:report_excel' %}?{{ query }}">{% icon "download" %}Excel</a>
+  <a class="btn ghost" href="{% url 'events:report_pdf' %}?{{ query }}">{% icon "download" %}PDF</a></div></div>
+{% include "events/_period.html" %}
+<form class="row filters" method="get">
+  <input type="hidden" name="span" value="{{ period.span }}"><input type="hidden" name="on" value="{{ period.start|date:'Y-m-d' }}">
+  {% if churches %}<select name="church" onchange="this.form.submit()" aria-label="{% translate 'Church' %}"><option value="">{% translate "All churches" %}</option>
+    {% for c in churches %}<option value="{{ c.pk }}" {% if c.pk|stringformat:"s" == filters.church %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>{% endif %}
+  <select name="type" onchange="this.form.submit()" aria-label="{% translate 'Type of event' %}"><option value="">{% translate "All types" %}</option>
+    {% for t in types %}<option value="{{ t.pk }}" {% if t.pk|stringformat:"s" == filters.type %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+</form>
+
+<div class="card">
+  <div class="stats lead">
+    <div><span>{{ rows|length }}</span>{% translate "events held" %}</div>
+    <div><span>{{ attended }}</span>{% translate "people attended" %}</div>
+    <div><span>{{ totals.fruits }}</span>{% translate "fruits" %}</div>
+    <div><span>{{ totals.bible_studies }}</span>{% translate "Bible studies" %}</div>
+    <div><span>{{ totals.invites }}</span>{% translate "invites" %}</div>
+    <div><span>RD${{ totals.cost|floatformat:"0g" }}</span>{% translate "cost" %}</div>
+  </div>
+  <p class="small muted" style="margin:0">{% blocktranslate with s=sent_count m=missing_count %}{{ s }} with results · {{ m }} still missing{% endblocktranslate %}{% if ahead %} · {% blocktranslate count n=ahead %}{{ n }} event still to come{% plural %}{{ n }} events still to come{% endblocktranslate %}{% endif %}</p>
+</div>
+
+{% if by_church %}
+<div class="table-wrap"><table class="table">
+  <tr><th>{% translate "Church" %}</th><th>{% translate "Events" %}</th><th>{% translate "Attended" %}</th><th>{% translate "Fruits" %}</th><th>{% translate "Bible studies" %}</th><th>{% translate "Invites" %}</th><th>{% translate "Cost" %}</th><th>{% translate "Missing" %}</th></tr>
+  {% for c in by_church %}<tr>
+    <td><span class="dot" style="background:{{ c.church.color }}"></span><a href="?{{ period.query }}&church={{ c.church.pk }}">{{ c.church }}</a></td>
+    <td>{{ c.events }}</td><td>{{ c.attended }}</td><td>{{ c.fruits }}</td><td>{{ c.bible_studies }}</td><td>{{ c.invites }}</td><td>RD${{ c.cost|floatformat:"0g" }}</td>
+    <td>{% if c.missing %}<span class="badge b-changes">{{ c.missing }}</span>{% else %}—{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+
+<h2>{% translate "Event by event" %}</h2>
+{% for e, r in rows %}
+  <a class="event-item" href="{% if r or not user.is_church_user %}{% url 'events:detail' e.pk %}{% else %}{% url 'events:report_edit' e.pk %}{% endif %}">
+    <div class="datebox"><div class="d">{{ e.date|date:"j" }}</div><div class="m">{{ e.date|date:"M" }}</div></div>
+    <div class="info"><div class="title">{{ e.title }}</div>
+      <div class="small muted">{% if region %}<span class="dot" style="background:{{ e.church.color }}"></span>{{ e.church }} · {% endif %}{{ e.event_type }}</div>
+      <div class="badges">{% if r %}<span class="small inline-icon">{% icon "users" %}{{ r.total_attendance }}</span>{% if e.event_type.full_report %}<span class="small inline-icon">{% icon "sprout" %}{{ r.fruits }}</span><span class="small inline-icon">{% icon "book" %}{{ r.bible_studies }}</span>{% endif %}<span class="small inline-icon">{% icon "mail" %}{{ r.invites }}</span>
+        {% else %}<span class="badge b-changes">{% translate "Results missing" %}</span>{% endif %}</div>
+      {% if r.fragrance %}<div class="small fragrance">{% icon "sparkles" %}{{ r.fragrance|truncatechars:140 }}</div>{% endif %}</div>
+  </a>
+{% empty %}<div class="card empty"><p>{% translate "No events have taken place in this period yet." %}</p></div>{% endfor %}
+{% endblock %}

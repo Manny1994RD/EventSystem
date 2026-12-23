@@ -56,8 +56,9 @@ services:
       - type: bind
         source: /DATA/AppData/church-events/backups
         target: /backups
+    # Waits for the first start to finish, then: calendars every 15 minutes, backup and reminders once a day.
     entrypoint: ["/bin/sh", "-c"]
-    command: ["sleep 120; while true; do python manage.py backup --keep 14; python manage.py send_reminders; sleep 86400; done"]
+    command: ["sleep 60; exec python manage.py scheduler"]
 
 x-casaos:
   architectures: [amd64, arm64]

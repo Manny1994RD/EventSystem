@@ -18,7 +18,7 @@
   <style>:root { --brand: {{ brand_color }}; }</style>
   {% block head %}{% endblock %}
 </head>
-<body{% block body_attrs %}{% endblock %}>
+<body class="{% if user.is_authenticated %}has-tabs{% endif %}"{% block body_attrs %}{% endblock %}>
 {% include "_icons.html" %}
 {% block page %}
 <header class="topbar">
@@ -27,7 +27,9 @@
       {% if brand_logo %}<img src="{{ brand_logo }}" alt="">{% else %}{% icon "church" %}{% endif %}<span>{{ brand_name }}</span></a>
     {% if user.is_authenticated %}
       <a class="icon-btn" href="{% url 'events:notifications' %}" title="{% translate 'Notifications' %}" aria-label="{% translate 'Notifications' %}">{% icon "bell" %}{% if unread_count %}<span class="badge-count">{{ unread_count }}</span>{% endif %}</a>
-    {% endif %}
+      {% if user.can_manage %}<a class="icon-btn" href="{% url 'events:settings' %}" title="{% translate 'Settings' %}" aria-label="{% translate 'Settings' %}">{% icon "sliders" %}</a>{% endif %}
+      <a class="icon-btn" href="{% url 'profile' %}" title="{% translate 'My account' %}" aria-label="{% translate 'My account' %}">{% icon "user" %}</a>
+    {% else %}
     <span class="lang">
       <form method="post" action="{% url 'set_language' %}">{% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -35,24 +37,16 @@
         <button name="language" value="en" class="{% if LANG == 'en' %}active{% endif %}">EN</button>
       </form>
     </span>
-    {% if user.is_authenticated %}
-      <a class="icon-btn" href="{% url 'profile' %}" title="{% translate 'My account' %}" aria-label="{% translate 'My account' %}">{% icon "user" %}</a>
     {% endif %}
   </div>
 </header>
 {% if user.is_authenticated %}
 {% with u=request.resolver_match.url_name %}
-<nav class="mainnav"><div class="inner">
-  <a href="{% url 'events:home' %}" class="{% if u == 'home' %}on{% endif %}">{% icon "home" %}{% translate "Home" %}</a>
-  {% if user.is_church_user %}<a href="{% url 'events:list' %}" class="{% if u == 'list' %}on{% endif %}">{% icon "list" %}{% translate "Our events" %}</a>{% elif user.sees_all_churches %}<a href="{% url 'events:list' %}" class="{% if u == 'list' %}on{% endif %}">{% icon "list" %}{% translate "All events" %}</a>{% endif %}
-  <a href="{% url 'events:calendar' %}" class="{% if u == 'calendar' %}on{% endif %}">{% icon "calendar" %}{% translate "Calendar" %}</a>
-  {% if user.is_reviewer %}<a href="{% url 'events:review_queue' %}" class="{% if u == 'review_queue' %}on{% endif %}">{% icon "check-circle" %}{% translate "To approve" %}</a>{% endif %}
-  {% if user.can_review_flyers %}<a href="{% url 'events:flyer_queue' %}" class="{% if u == 'flyer_queue' %}on{% endif %}">{% icon "image" %}{% translate "Flyers" %}</a>{% endif %}
-  {% if user.is_designer %}<a href="{% url 'events:designer_queue' %}" class="{% if u == 'designer_queue' %}on{% endif %}">{% icon "brush" %}{% translate "Flyers to fix" %}</a>{% endif %}
-  {% if user.is_church_user or user.sees_all_churches %}<a href="{% url 'events:post_reports' %}" class="{% if u == 'post_reports' or u == 'report_edit' %}on{% endif %}">{% icon "file" %}{% translate "After the event" %}</a>{% endif %}
-  {% if user.sees_all_churches %}<a href="{% url 'events:regional' %}" class="{% if u == 'regional' %}on{% endif %}">{% icon "map" %}{% translate "Region" %}</a>{% endif %}
-  {% if user.is_reviewer or user.can_manage %}<a href="{% url 'events:reports' %}" class="{% if u == 'reports' %}on{% endif %}">{% icon "chart" %}{% translate "Reports" %}</a>{% endif %}
-  {% if user.can_manage %}<a href="{% url 'users' %}" class="{% if u == 'users' or u == 'user_edit' or u == 'user_new' %}on{% endif %}">{% icon "users" %}{% translate "Users" %}</a><a href="{% url 'events:settings' %}" class="{% if u == 'settings' or u == 'look_settings' or u == 'email_settings' %}on{% endif %}">{% icon "sliders" %}{% translate "Settings" %}</a>{% endif %}
+<nav class="tabs" aria-label="{% translate 'Main menu' %}"><div class="inner">
+  <a href="{% url 'events:home' %}" class="{% if u == 'home' %}on{% endif %}">{% icon "home" %}<span>{% translate "Home" %}</span></a>
+  <a href="{% url 'events:calendar' %}" class="{% if u == 'calendar' %}on{% endif %}">{% icon "calendar" %}<span>{% translate "Calendar" %}</span></a>
+  <a href="{% url 'events:list' %}" class="{% if u == 'list' or u == 'detail' or u == 'create' or u == 'edit' or u == 'templates' %}on{% endif %}">{% icon "list" %}<span>{% translate "Events" %}</span></a>
+  <a href="{% url 'events:results' %}" class="{% if u == 'results' or u == 'report_edit' %}on{% endif %}">{% icon "chart" %}<span>{% translate "Results" %}</span></a>
 </div></nav>
 {% endwith %}
 {% endif %}

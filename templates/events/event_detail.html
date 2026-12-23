@@ -1,23 +1,20 @@
 {% extends "base.html" %}{% load i18n %}
+{% block title %}{{ event.title }}{% endblock %}
 {% block content %}
-<p><a href="{% url 'events:list' %}?quarter={{ event.quarter_id }}">‹ {% translate "Back to the list" %}</a></p>
-<h1>{{ event.title }}</h1>
-<p class="muted"><span class="dot" style="background:{{ event.church.color }}"></span>{{ event.church }} · {{ event.event_type }} · {{ event.quarter.label }}</p>
-<div class="row spread">
-  <div class="badges row" style="gap:.3rem">{% include "events/_status.html" with e=event %}</div>
-  {% if own %}<a class="btn ghost" href="{% url 'events:create' %}?copy={{ event.pk }}">{% icon "copy" %}{% translate "Copy this event" %}</a>{% endif %}
+<p><a class="inline-icon" href="{% url 'events:list' %}?span=quarter&on={{ event.date|date:'Y-m-d' }}">{% icon "chevron-left" %}{% translate "Events" %}</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ event.title }}</h1>
+    <p class="muted" style="margin:.2rem 0 .4rem"><span class="dot" style="background:{{ event.church.color }}"></span>{{ event.church }} · {% icon event.event_type.icon %}{{ event.event_type }}</p>
+    <div class="badges row" style="gap:.3rem">{% include "events/_status.html" with e=event %}</div>
+  </div>
 </div>
 
-{# progress tracker #}
-<div class="steps">
-  <div class="s {% if event.status == 'draft' %}now{% else %}done{% endif %}">1. {% translate "Draft" %}</div>
-  <div class="s {% if event.status == 'submitted' %}now{% elif event.status == 'changes' %}stop{% elif event.status == 'approved' %}done{% elif event.status == 'declined' or event.status == 'cancelled' %}stop{% endif %}">2. {% translate "Sent for approval" %}</div>
-  <div class="s {% if event.status == 'approved' %}done{% elif event.status == 'declined' or event.status == 'cancelled' %}stop{% endif %}">3. {% translate "Event approved" %}</div>
-  <div class="s {% if event.flyer_status == 'approved' %}done{% elif event.flyer_status == 'pending' or event.flyer_status == 'designer' %}now{% endif %}">4. {% translate "Flyer approved" %}</div>
-  <div class="s {% if event.is_ready %}done{% endif %}">{% icon "check" %}{% translate "Ready" %}</div>
-</div>
+{% if event.status != 'declined' and event.status != 'cancelled' %}
+<ol class="track">{% for label, state in steps %}<li class="{{ state }}"><span>{% if state == 'done' %}{% icon "check" %}{% elif state == 'stop' %}{% icon "alert" %}{% else %}{{ forloop.counter }}{% endif %}</span>{{ label }}</li>{% endfor %}</ol>
+{% endif %}
 
-{% if event.review_comment and event.status != 'approved' %}
+{% if event.review_comment and event.status != 'approved' and event.status != 'submitted' %}
   <div class="msg {% if event.status == 'changes' or event.status == 'declined' %}warning{% else %}info{% endif %}">
     <strong>{% translate "Comment from" %} {{ event.reviewed_by }}:</strong> {{ event.review_comment|linebreaksbr }}
   </div>
@@ -25,7 +22,7 @@
 
 {# ---------- church actions ---------- #}
 {% if can_submit %}
-<div class="card">
+<div class="card attention">
   {% if day_full %}
     <div class="msg error"><strong>{% blocktranslate with d=event.date|date:"j F" %}{{ d }} is already full in the region.{% endblocktranslate %}</strong>
       {% translate "You can change the date, or ask the Regional Events Rep / Overseer for an exception." %}</div>
@@ -63,7 +60,7 @@
 {% endif %}
 
 {% if change %}
-<div class="card" style="border-color:#f59e0b">
+<div class="card attention" id="change">
   <h3>{% icon "hourglass" %}{% translate "Change requested" %} — {{ change.requested_by }}, {{ change.requested_at|date:"j M, g:i A" }}</h3>
   <ul>
     {% if change.cancel %}<li><strong>{% translate "Cancel this event" %}</strong></li>{% endif %}
@@ -86,100 +83,43 @@
 </div>
 {% endif %}
 
-{# ---------- reviewer actions ---------- #}
-{% if user.is_reviewer and event.status != 'draft' and event.status != 'cancelled' %}
-<div class="card" style="border-color:#93c5fd">
-  <h3>{% translate "Review" %}</h3>
+{# ---------- approve ---------- #}
+{% if user.is_reviewer %}{% if event.status == 'submitted' or event.status == 'changes' %}
+<div class="card attention">
+  <h2 class="card-title">{% if event.status == 'changes' %}{% translate "Waiting for the church to fix it" %}{% else %}{% translate "Approve this event?" %}{% endif %}</h2>
   {% if event.exception_requested and event.status == 'submitted' %}
     <div class="msg warning"><strong>{% translate "This church asks for an exception (day is full)" %}:</strong> {{ event.exception_reason }}</div>
   {% endif %}
+  {% if event.needs_support or event.needs_media or event.needs_funds or event.flyer_plan == 'design' %}
+  <p class="small">{% translate "If you approve it, this happens automatically:" %}</p>
+  <ul class="small tight">
+    {% if event.flyer_plan == 'design' %}<li>{% translate "The graphic designer is asked to make the flyer." %}</li>{% endif %}
+    {% if event.needs_media %}<li>{% translate "The media team is asked who can go." %}</li>{% endif %}
+    {% if event.needs_funds %}<li>{% translate "The person in charge of funds is told." %}{% if event.funds_amount %} (RD${{ event.funds_amount|floatformat:"0g" }}){% endif %}</li>{% endif %}
+    {% if event.needs_support %}<li>{% translate "Other churches see that it needs help." %}</li>{% endif %}
+  </ul>{% endif %}
   <form method="post" action="{% url 'events:review' event.pk %}">{% csrf_token %}
-    <input type="hidden" name="next" value="detail">
-    <div class="field"><label>{% translate "Comment for the church" %}</label>
-      <textarea name="comment" rows="2" placeholder="{% translate 'Required if you ask for changes or decline' %}"></textarea></div>
     {% if day_full %}
-      <div class="msg warning small"><label style="font-weight:600"><input type="checkbox" name="override" value="1"> {% blocktranslate %}Approve as an exception (this day already has {{ max_per_day }} or more events){% endblocktranslate %}</label></div>
+      <div class="msg warning"><label class="choice"><input type="checkbox" name="override" value="1"> {% blocktranslate %}Approve as an exception (this day already has {{ max_per_day }} or more events){% endblocktranslate %}</label></div>
     {% endif %}
-    <div class="row">
-      {% if event.status == 'submitted' or event.status == 'changes' %}
-        <button class="btn ok" name="decision" value="approve">{% icon "check" %}{% translate "Approve" %}</button>
-      {% endif %}
-      {% if event.status == 'submitted' or event.status == 'approved' %}
-        <button class="btn warn" name="decision" value="changes">{% icon "edit" %}{% translate "Ask for changes" %}</button>
-      {% endif %}
-      {% if event.status == 'submitted' or event.status == 'changes' %}
+    {% if event.flyer_status == 'pending' %}<label class="choice"><input type="checkbox" name="approve_flyer" value="1" checked> {% translate "The flyer is good too (see it below)" %}</label>{% endif %}
+    <button class="btn ok big block" name="decision" value="approve">{% icon "check" %}{% translate "Approve" %}</button>
+    <details {% if event.status == 'changes' %}open{% endif %}><summary>{% translate "Something isn't right?" %}</summary>
+      <div class="field"><label for="id_comment">{% translate "Tell the church why" %}</label>
+        <textarea name="comment" id="id_comment" rows="2"></textarea></div>
+      <div class="row">
+        {% if event.status == 'submitted' %}<button class="btn warn" name="decision" value="changes">{% icon "edit" %}{% translate "Ask for changes" %}</button>{% endif %}
         <button class="btn bad" name="decision" value="decline" data-confirm="{% translate 'Decline this event?' %}">{% icon "x" %}{% translate "Decline" %}</button>
-      {% endif %}
-      {% if event.status == 'approved' %}
-        <button class="btn bad" name="decision" value="cancel" data-confirm="{% translate 'Cancel this event? The church will be notified.' %}">{% translate "Cancel event" %}</button>
-      {% endif %}
-      {% if can_edit %}<a class="btn ghost" href="{% url 'events:edit' event.pk %}">{% icon "calendar" %}{% translate "Change date / details" %}</a>{% endif %}
-    </div>
-    <p class="small muted">{% translate "If you change the date yourself, it does not need to be approved again. The church is notified." %}</p>
+        <a class="btn ghost" href="{% url 'events:edit' event.pk %}">{% icon "calendar" %}{% translate "Change it myself" %}</a>
+      </div>
+    </details>
   </form>
 </div>
-{% endif %}
-
-<div class="grid">
-  {# ---------- details ---------- #}
-  <div class="card">
-    <h3>{% translate "Details" %}</h3>
-    <p><strong>{% icon "calendar" %}{{ event.date|date:"l j F Y" }}</strong><br>{% icon "clock" %}{{ event.start_time|time:"g:i A" }}{% if event.end_time %} – {{ event.end_time|time:"g:i A" }}{% endif %}</p>
-    <p>{% icon "pin" %}{{ event.location }}</p>
-    <p>{{ event.description|linebreaksbr }}</p>
-    <p>{% icon "user" %}{{ event.contact_name }} · <a href="tel:{{ event.contact_phone }}">{{ event.contact_phone }}</a></p>
-    {% if event.expected_attendance %}<p>{% icon "users" %}{% translate "Expected attendance" %}: {{ event.expected_attendance }}</p>{% endif %}
-    {% if event.needs_support %}<div class="msg info">{% icon "handshake" %}<strong>{% translate "Needs help from other churches" %}:</strong> {{ event.support_notes }}</div>{% endif %}
-    {% if same_day %}
-      <p class="small"><strong>{% translate "Also that day in the region" %}:</strong></p>
-      <ul class="small">{% for e in same_day %}<li>{{ e.start_time|time:"g:i A" }} — {{ e.title }} ({{ e.church }})</li>{% endfor %}</ul>
-    {% endif %}
-  </div>
-
-  {# ---------- flyer ---------- #}
-  <div class="card">
-    <h3>{% translate "Flyer" %} <span class="badge b-{{ event.flyer_status }}">{{ event.get_flyer_status_display }}</span></h3>
-    <p class="small muted">{% translate "Due" %}: <strong>{{ event.flyer_due_date|date:"j M Y" }}</strong> · {% translate "Final deadline" %}: <strong>{{ event.flyer_final_date|date:"j M Y" }}</strong></p>
-    {% if event.flyer_alert == 'overdue' %}<div class="msg error small">{% translate "The final deadline for the flyer has passed." %}</div>
-    {% elif event.flyer_alert == 'due' %}<div class="msg warning small">{% translate "The flyer is due. Please upload it soon." %}</div>{% endif %}
-    {% with f=event.latest_flyer %}
-    {% if f %}
-      {% if f.is_image %}<a href="{% url 'events:flyer_file' f.pk %}" target="_blank"><img class="flyer-preview" src="{% url 'events:flyer_file' f.pk %}?v=preview" alt="flyer"></a>
-      {% else %}<a class="btn ghost" href="{% url 'events:flyer_file' f.pk %}" target="_blank">{% icon "file" %}{% translate "Open flyer (PDF)" %}</a>{% endif %}
-      <p class="small muted">{% translate "Version" %} {{ f.version }} · {{ f.get_source_display }} · {{ f.uploaded_at|date:"j M, g:i A" }}</p>
-      {% if event.flyer_status == 'designer' and f.review_notes %}
-        <div class="msg warning"><strong>{% translate "Adjustments needed" %}:</strong> {{ f.review_notes|linebreaksbr }}</div>
-      {% endif %}
-    {% endif %}
-    {% endwith %}
-
-    {% if can_review_flyer %}
-      <form method="post" action="{% url 'events:flyer_review' event.pk %}" class="stack">{% csrf_token %}
-        <button class="btn ok block" name="decision" value="approve">{% icon "check" %}{% translate "Approve flyer" %}</button>
-        <div class="field"><label>{% translate "Or: what needs to be adjusted?" %}</label><textarea name="notes" rows="2"></textarea></div>
-        <button class="btn warn block" name="decision" value="designer">{% icon "brush" %}{% translate "Send to graphic designer" %}</button>
-      </form>
-    {% endif %}
-
-    {% if can_upload_flyer %}
-      <form method="post" enctype="multipart/form-data" action="{% url 'events:flyer_upload' event.pk %}" style="margin-top:1rem">{% csrf_token %}
-        <label>{% if user.is_designer %}{% translate "Upload the fixed flyer" %}{% elif event.latest_flyer %}{% translate "Upload a new version" %}{% else %}{% translate "Upload the flyer" %}{% endif %}</label>
-        <input type="file" name="file" accept="image/*,application/pdf" required>
-        <button class="btn block" style="margin-top:.5rem">{% icon "upload" %}{% translate "Upload" %}</button>
-      </form>
-    {% endif %}
-
-    {% if flyers|length > 1 %}
-      <details><summary>{% translate "Earlier versions" %}</summary><ul class="small">
-        {% for f in flyers %}<li><a href="{% url 'events:flyer_file' f.pk %}" target="_blank">{% translate "Version" %} {{ f.version }}</a> — {{ f.get_source_display }}, {{ f.uploaded_by }}, {{ f.uploaded_at|date:"j M" }}{% if f.review_notes %} · <em>{{ f.review_notes }}</em>{% endif %}</li>{% endfor %}
-      </ul></details>
-    {% endif %}
-  </div>
-</div>
+{% endif %}{% endif %}
 
 {% if event.status == 'approved' and report or can_write_report %}
 <div class="card" id="report">
-  <h3>{% icon "file" %}{% translate "Post-event report" %}
+  <h3>{% icon "file" %}{% translate "Results" %}
     {% if report.status == 'submitted' %}<span class="badge b-approved">{% translate "Report sent" %}</span>{% elif report %}<span class="badge b-changes">{% translate "Report not sent yet" %}</span>{% endif %}</h3>
   {% if report.status == 'submitted' %}
     <p class="small muted">{% translate "Sent by" %} {{ report.submitted_by }} · {{ report.submitted_at|date:"j M Y, g:i A" }}</p>
@@ -203,6 +143,78 @@
 </div>
 {% endif %}
 
+
+<div class="grid">
+  {# ---------- details ---------- #}
+  <div class="card">
+    <h3>{% translate "Details" %}</h3>
+    <ul class="facts">
+      <li>{% icon "calendar" %}<span><strong>{{ event.date|date:"l j F Y" }}</strong><br>{{ event.start_time|time:"g:i A" }}{% if event.end_time %} – {{ event.end_time|time:"g:i A" }}{% endif %}</span></li>
+      <li>{% icon "pin" %}<span>{{ event.location }}</span></li>
+      <li>{% icon "user" %}<span>{{ event.contact_name }} · <a href="tel:{{ event.contact_phone }}">{{ event.contact_phone }}</a></span></li>
+      {% if event.expected_attendance %}<li>{% icon "users" %}<span>{% translate "Expected attendance" %}: {{ event.expected_attendance }}</span></li>{% endif %}
+      {% if event.needs_support %}<li>{% icon "handshake" %}<span><strong>{% translate "Needs help from other churches" %}:</strong> {{ event.support_notes }}</span></li>{% endif %}
+    </ul>
+    {% if event.description %}<p>{{ event.description|linebreaksbr }}</p>{% endif %}
+    {% if same_day %}
+      <p class="small"><strong>{% translate "Also that day in the region" %}:</strong>
+      {% for e in same_day %}<br>{{ e.start_time|time:"g:i A" }} — {{ e.title }} ({{ e.church }}){% endfor %}</p>
+    {% endif %}
+  </div>
+
+  {# ---------- flyer ---------- #}
+  <div class="card" id="flyer">
+    <h3>{% icon "image" %}{% translate "Flyer or invitation" %} {% if event.flyer_plan == 'none' and event.flyer_status == 'none' %}<span class="badge b-draft">{% translate "Not needed" %}</span>{% else %}<span class="badge b-{{ event.flyer_status }}">{{ event.get_flyer_status_display }}</span>{% endif %}</h3>
+    {% if event.flyer_plan == 'design' and event.flyer_status == 'none' %}<p class="small">{% translate "The graphic designer will make it. They're told as soon as the event is approved." %}</p>{% endif %}
+    {% if event.flyer_request %}<div class="msg info"><strong>{% translate "What the church asks for" %}:</strong> {{ event.flyer_request|linebreaksbr }}</div>{% endif %}
+    {% if event.flyer_plan != 'none' and event.flyer_status != 'approved' and not event.is_past %}<p class="small muted">{% translate "Due" %}: <strong>{{ event.flyer_due_date|date:"j M Y" }}</strong> · {% translate "Final deadline" %}: <strong>{{ event.flyer_final_date|date:"j M Y" }}</strong></p>{% endif %}
+    {% if event.flyer_alert == 'overdue' %}<div class="msg error small">{% translate "The final deadline for the flyer has passed." %}</div>
+    {% elif event.flyer_alert == 'due' %}<div class="msg warning small">{% translate "The flyer is due. Please upload it soon." %}</div>{% endif %}
+    {% with f=event.latest_flyer %}
+    {% if f %}
+      {% if f.is_image %}<a href="{% url 'events:flyer_file' f.pk %}" target="_blank"><img class="flyer-preview" src="{% url 'events:flyer_file' f.pk %}?v=preview" alt="flyer"></a>
+      {% else %}<a class="btn ghost" href="{% url 'events:flyer_file' f.pk %}" target="_blank">{% icon "file" %}{% translate "Open flyer (PDF)" %}</a>{% endif %}
+      <p class="small muted">{% translate "Version" %} {{ f.version }} · {{ f.get_source_display }} · {{ f.uploaded_at|date:"j M, g:i A" }}</p>
+      {% if event.flyer_status == 'designer' and f.review_notes %}
+        <div class="msg warning"><strong>{% translate "Adjustments needed" %}:</strong> {{ f.review_notes|linebreaksbr }}</div>
+      {% endif %}
+    {% endif %}
+    {% endwith %}
+
+    {% if can_review_flyer %}
+      <form method="post" action="{% url 'events:flyer_review' event.pk %}" class="stack">{% csrf_token %}
+        <button class="btn ok block" name="decision" value="approve">{% icon "check" %}{% translate "Approve flyer" %}</button>
+        <div class="field"><label>{% translate "Or: what needs to be adjusted?" %}</label><textarea name="notes" rows="2"></textarea></div>
+        <button class="btn warn block" name="decision" value="designer">{% icon "brush" %}{% translate "Send to graphic designer" %}</button>
+      </form>
+    {% endif %}
+
+    {% if can_upload_flyer and not event.is_past %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'events:flyer_upload' event.pk %}" style="margin-top:1rem">{% csrf_token %}
+        <label>{% if event.flyer_status == 'designer' and not own %}{% translate "Upload the finished flyer" %}{% elif event.latest_flyer %}{% translate "Upload a new version" %}{% else %}{% translate "Upload the flyer" %}{% endif %}</label>
+        <input type="file" name="file" accept="image/*,application/pdf" required>
+        <button class="btn block" style="margin-top:.5rem">{% icon "upload" %}{% translate "Upload" %}</button>
+      </form>
+    {% endif %}
+
+    {% if flyers|length > 1 %}
+      <details><summary>{% translate "Earlier versions" %}</summary><ul class="small">
+        {% for f in flyers %}<li><a href="{% url 'events:flyer_file' f.pk %}" target="_blank">{% translate "Version" %} {{ f.version }}</a> — {{ f.get_source_display }}, {{ f.uploaded_by }}, {{ f.uploaded_at|date:"j M" }}{% if f.review_notes %} · <em>{{ f.review_notes }}</em>{% endif %}</li>{% endfor %}
+      </ul></details>
+    {% endif %}
+  </div>
+
+  {% if event.needs_media %}{% include "events/_media.html" %}{% endif %}
+  {% if event.needs_funds %}{% include "events/_funds.html" %}{% endif %}
+</div>
+
+{% if can_copy %}
+<div class="card row">
+  <a class="btn ghost" href="{% url 'events:create' %}?copy={{ event.pk }}">{% icon "copy" %}{% translate "Copy this event" %}</a>
+  <form method="post" action="{% url 'events:template_save' event.pk %}">{% csrf_token %}<button class="btn ghost">{% icon "star" %}{% translate "Save as a template" %}</button></form>
+</div>
+{% endif %}
+
 {% if can_request_change %}
 <details class="card"><summary>{% icon "edit" %}{% translate "Need to change or cancel this approved event?" %}</summary>
   <p class="small muted">{% translate "The Regional Events Rep and the Overseer will be notified. The event stays as it is until they approve." %}</p>
@@ -220,11 +232,24 @@
 </details>
 {% endif %}
 
-<div class="card">
-  <h3>{% translate "History" %}</h3>
+{% if user.is_reviewer and event.status == 'approved' and not event.is_past %}
+<details class="card"><summary>{% icon "edit" %}{% translate "Change or cancel this event" %}</summary>
+  <p class="small muted">{% translate "If you change the date yourself, it does not need to be approved again. The church is notified." %}</p>
+  <a class="btn" href="{% url 'events:edit' event.pk %}">{% icon "calendar" %}{% translate "Change date / details" %}</a>
+  <form method="post" action="{% url 'events:review' event.pk %}" style="margin-top:1rem">{% csrf_token %}
+    <div class="field"><label for="id_comment2">{% translate "Comment for the church" %}</label><textarea name="comment" id="id_comment2" rows="2"></textarea></div>
+    <div class="row">
+      <button class="btn warn" name="decision" value="changes">{% icon "edit" %}{% translate "Ask for changes" %}</button>
+      <button class="btn bad" name="decision" value="cancel" data-confirm="{% translate 'Cancel this event? The church will be notified.' %}">{% icon "x" %}{% translate "Cancel event" %}</button>
+    </div>
+  </form>
+</details>
+{% endif %}
+
+<details class="card"><summary>{% icon "history" %}{% translate "History" %}</summary>
   <ul class="history small">
     {% for a in activity %}<li><span class="muted">{{ a.created_at|date:"j M, g:i A" }} · {{ a.user|default:"—" }}:</span> {{ a.text }}</li>
     {% empty %}<li class="muted">—</li>{% endfor %}
   </ul>
-</div>
+</details>
 {% endblock %}

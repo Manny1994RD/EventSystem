@@ -1,12 +1,17 @@
+import datetime
 import os
 
 from django import forms
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from . import images
-from .models import ChangeRequest, Church, Event, EventReport, EventType, Quarter, SiteSettings
+from .models import (
+    ChangeRequest, Church, Event, EventReport, EventType, ExternalCalendar, FlyerPlan, MediaService, Quarter,
+    SiteSettings,
+)
 
 ALLOWED_FLYER_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf"}
 
@@ -25,26 +30,64 @@ class TimeInput(forms.TimeInput):
         super().__init__(format="%H:%M", **kwargs)
 
 
+class DatesField(forms.Field):
+    """Several <input name="extra_dates"> boxes: the same event on more days."""
+
+    class widget(forms.Widget):
+        def value_from_datadict(self, data, files, name):
+            return data.getlist(name) if hasattr(data, "getlist") else data.get(name)
+
+    def clean(self, value):
+        dates = []
+        for text in value or []:
+            if not text.strip():
+                continue
+            try:
+                dates.append(datetime.date.fromisoformat(text.strip()))
+            except ValueError:
+                raise forms.ValidationError(_("One of the extra dates is not right."))
+        if any(d < timezone.localdate() for d in dates):
+            raise forms.ValidationError(_("One of the extra dates has already passed."))
+        if len(dates) > 20:
+            raise forms.ValidationError(_("Add up to 20 extra dates at a time."))
+        return dates
+
+
 class EventForm(forms.ModelForm):
     church = forms.ModelChoiceField(queryset=Church.objects.filter(is_active=True), label=_("church"))
+    media_services = forms.MultipleChoiceField(
+        choices=MediaService.choices, required=False, widget=forms.CheckboxSelectMultiple,
+        label=_("what do you need from them?"))
+    extra_dates = DatesField(required=False, label=_("same event on more days"))
+    flyer_file = forms.FileField(required=False, label=_("flyer (picture or PDF)"))
+    exception_reason = forms.CharField(required=False, max_length=255, label=_("why do you need this day?"))
 
     class Meta:
         model = Event
         fields = [
             "church", "title", "event_type", "date", "start_time", "end_time", "location", "description",
             "contact_name", "contact_phone", "expected_attendance", "needs_support", "support_notes",
+            "flyer_plan", "flyer_request", "needs_funds", "funds_amount", "funds_notes",
+            "needs_media", "media_services", "media_notes",
         ]
         widgets = {
             "date": DateInput(attrs={"data-day-check": "1"}),
             "start_time": TimeInput(),
             "end_time": TimeInput(),
-            "description": forms.Textarea(attrs={"rows": 4}),
+            "description": forms.Textarea(attrs={"rows": 3}),
+            "flyer_request": forms.Textarea(attrs={"rows": 3}),
+            "funds_amount": forms.NumberInput(attrs={"inputmode": "decimal", "min": 0}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        self.fields["event_type"].queryset = EventType.objects.filter(is_active=True)
+        types = EventType.objects.filter(is_active=True)
+        if self.instance.pk:
+            types = EventType.objects.filter(Q(is_active=True) | Q(pk=self.instance.event_type_id))
+            del self.fields["extra_dates"], self.fields["flyer_file"], self.fields["exception_reason"]
+        self.fields["event_type"].queryset = types
+        self.fields["flyer_plan"].required = False  # empty means "we have it"
         if user is not None and not user.is_reviewer:
             # Church users always create events for their own church.
             del self.fields["church"]
@@ -55,6 +98,13 @@ class EventForm(forms.ModelForm):
             raise forms.ValidationError(_("This date has already passed."))
         return date
 
+    def clean_flyer_plan(self):
+        return self.cleaned_data.get("flyer_plan") or FlyerPlan.OWN
+
+    def clean_flyer_file(self):
+        f = self.cleaned_data.get("flyer_file")
+        return check_flyer(f) if f else None
+
     def clean(self):
         data = super().clean()
         start, end = data.get("start_time"), data.get("end_time")
@@ -62,21 +112,81 @@ class EventForm(forms.ModelForm):
             self.add_error("end_time", _("The end time must be after the start time."))
         if data.get("needs_support") and not data.get("support_notes"):
             self.add_error("support_notes", _("Tell the other churches what help you need."))
+        if data.get("needs_funds") and not data.get("funds_notes"):
+            self.add_error("funds_notes", _("Say what the money is for."))
+        if data.get("needs_media") and not data.get("media_services"):
+            self.add_error("media_services", _("Pick at least one."))
         return data
+
+
+def check_flyer(f):
+    if os.path.splitext(f.name)[1].lower() not in ALLOWED_FLYER_EXT:
+        raise forms.ValidationError(_("Please upload a picture (JPG, PNG) or a PDF."))
+    if f.size > settings.MAX_FLYER_MB * 1024 * 1024:
+        raise forms.ValidationError(_("The file is too big (max %(mb)s MB).") % {"mb": settings.MAX_FLYER_MB})
+    if images.is_image_name(f.name) and not images.check_image(f):
+        raise forms.ValidationError(_("This picture could not be opened. Please try another file."))
+    return f
 
 
 class FlyerUploadForm(forms.Form):
     file = forms.FileField(label=_("Flyer (picture or PDF)"))
 
     def clean_file(self):
-        f = self.cleaned_data["file"]
-        if os.path.splitext(f.name)[1].lower() not in ALLOWED_FLYER_EXT:
-            raise forms.ValidationError(_("Please upload a picture (JPG, PNG) or a PDF."))
-        if f.size > settings.MAX_FLYER_MB * 1024 * 1024:
-            raise forms.ValidationError(_("The file is too big (max %(mb)s MB).") % {"mb": settings.MAX_FLYER_MB})
-        if images.is_image_name(f.name) and not images.check_image(f):
-            raise forms.ValidationError(_("This picture could not be opened. Please try another file."))
-        return f
+        return check_flyer(self.cleaned_data["file"])
+
+
+DOCUMENT_EXT = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".odt", ".png", ".jpg", ".jpeg"}
+
+
+def check_document(f):
+    if f and os.path.splitext(f.name)[1].lower() not in DOCUMENT_EXT:
+        raise forms.ValidationError(_("Please upload a PDF, Word, Excel or picture file."))
+    if f and f.size > settings.MAX_FLYER_MB * 1024 * 1024:
+        raise forms.ValidationError(_("The file is too big (max %(mb)s MB).") % {"mb": settings.MAX_FLYER_MB})
+    return f
+
+
+class FundsSendForm(forms.Form):
+    form_file = forms.FileField(label=_("the form (PDF, Word…)"), required=False)
+    form_link = forms.URLField(label=_("or a link to an online form"), required=False, assume_scheme="https")
+    note = forms.CharField(label=_("note for the church"), required=False, max_length=500)
+
+    def clean_form_file(self):
+        return check_document(self.cleaned_data.get("form_file"))
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and not data.get("form_file") and not data.get("form_link"):
+            raise forms.ValidationError(_("Upload the form or paste its link."))
+        return data
+
+
+class FundsReturnForm(forms.Form):
+    completed_file = forms.FileField(label=_("the filled-in form"))
+
+    def clean_completed_file(self):
+        return check_document(self.cleaned_data["completed_file"])
+
+
+class FundsDecideForm(forms.Form):
+    amount = forms.DecimalField(label=_("amount approved (RD$)"), required=False, min_value=0, max_digits=10,
+                                decimal_places=2)
+    note = forms.CharField(label=_("note for the church"), required=False, max_length=500)
+
+
+class ExternalCalendarForm(forms.ModelForm):
+    class Meta:
+        model = ExternalCalendar
+        fields = ["name", "url", "color", "show_public", "is_active"]
+        widgets = {"color": forms.TextInput(attrs={"type": "color"}),
+                   "url": forms.TextInput(attrs={"placeholder": "https://calendar.google.com/calendar/ical/…/basic.ics"})}
+
+    def clean_url(self):
+        url = self.cleaned_data["url"].strip()
+        if not url.lower().startswith(("https://", "http://", "webcal://")):
+            raise forms.ValidationError(_("The link must start with https:// or webcal://."))
+        return url
 
 
 class ChangeRequestForm(forms.ModelForm):
@@ -111,16 +221,22 @@ class ChurchForm(forms.ModelForm):
 class EventTypeForm(forms.ModelForm):
     class Meta:
         model = EventType
-        fields = ["name_es", "name_en", "full_report", "is_active"]
+        fields = ["name_es", "name_en", "icon", "full_report", "is_active"]
+        widgets = {"icon": forms.HiddenInput}
 
 
 class SiteSettingsForm(forms.ModelForm):
     class Meta:
         model = SiteSettings
         fields = [
-            "max_events_per_day", "flyer_target_days", "flyer_final_days",
-            "submission_days_before_quarter", "auto_approve_designer_flyers",
+            "submission_cycle", "submission_days_before_quarter", "max_events_per_day", "flyer_target_days",
+            "flyer_final_days", "auto_approve_designer_flyers", "funds_form",
         ]
+        widgets = {"funds_form": forms.ClearableFileInput}
+
+    def clean_funds_form(self):
+        f = self.cleaned_data.get("funds_form")
+        return check_document(f) if f and hasattr(f, "content_type") else f
 
     def clean(self):
         data = super().clean()
@@ -136,24 +252,6 @@ class QuarterDeadlineForm(forms.ModelForm):
         model = Quarter
         fields = ["submission_deadline"]
         widgets = {"submission_deadline": DateInput()}
-
-
-class ReportFilterForm(forms.Form):
-    quarter = forms.ModelChoiceField(queryset=Quarter.objects.all(), label=_("Quarter"), required=False)
-    church = forms.ModelChoiceField(queryset=Church.objects.all(), label=_("church"), required=False,
-                                    empty_label=_("All churches"))
-    event_type = forms.ModelChoiceField(queryset=EventType.objects.all(), label=_("type of event"), required=False,
-                                        empty_label=_("All types"))
-    status = forms.ChoiceField(label=_("Status"), required=False)
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        from .models import EventStatus
-
-        self.fields["status"].choices = [("", _("All (except drafts)"))] + [
-            c for c in EventStatus.choices if c[0] != EventStatus.DRAFT
-        ]
-        self.fields["quarter"].label_from_instance = lambda q: q.label
 
 
 class EmailSettingsForm(forms.ModelForm):

@@ -1,6 +1,7 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
-from . import branding, reports, views
+from . import reports, team_views, views
 
 app_name = "events"
 
@@ -22,13 +23,20 @@ urlpatterns = [
     path("events/<int:pk>/report/return/", views.report_return, name="report_return"),
     path("report-photos/<int:pk>/", views.report_photo, name="report_photo"),
     path("report-photos/<int:pk>/delete/", views.report_photo_delete, name="report_photo_delete"),
-    path("post-reports/", views.post_reports, name="post_reports"),
+    path("results/", reports.results, name="results"),
+    path("results/excel/", reports.report_excel, name="report_excel"),
+    path("results/pdf/", reports.report_pdf, name="report_pdf"),
     path("changes/<int:pk>/decide/", views.change_decide, name="change_decide"),
     path("flyers/<int:pk>/file/", views.flyer_file, name="flyer_file"),
-    path("review/", views.review_queue, name="review_queue"),
-    path("review/flyers/", views.flyer_queue, name="flyer_queue"),
-    path("designer/", views.designer_queue, name="designer_queue"),
-    path("region/", views.regional, name="regional"),
+    path("events/<int:pk>/media/reply/", team_views.media_reply, name="media_reply"),
+    path("events/<int:pk>/media/assign/", team_views.media_assign, name="media_assign"),
+    path("events/<int:pk>/funds/send/", team_views.funds_send, name="funds_send"),
+    path("events/<int:pk>/funds/return/", team_views.funds_return, name="funds_return"),
+    path("events/<int:pk>/funds/decide/", team_views.funds_decide, name="funds_decide"),
+    path("events/<int:pk>/funds/<str:which>/", team_views.funds_file, name="funds_file"),
+    path("events/<int:pk>/template/", team_views.template_save, name="template_save"),
+    path("templates/", team_views.templates, name="templates"),
+    path("templates/<int:pk>/delete/", team_views.template_delete, name="template_delete"),
     path("calendar/", views.calendar_view, name="calendar"),
     path("calendar/day/", views.day_check, name="day_check"),
     path("public/", views.public_calendar, name="public_calendar"),
@@ -36,11 +44,13 @@ urlpatterns = [
     path("public/event/<int:pk>/", views.public_event, name="public_event"),
     path("notifications/", views.notifications, name="notifications"),
     path("notifications/<int:pk>/", views.notification_open, name="notification_open"),
-    path("reports/", reports.report_page, name="reports"),
-    path("reports/excel/", reports.report_excel, name="report_excel"),
-    path("reports/pdf/", reports.report_pdf, name="report_pdf"),
     path("settings/", views.settings_home, name="settings"),
     path("settings/email/", views.email_settings, name="email_settings"),
+    path("settings/calendars/", team_views.calendars, name="calendars"),
+    path("settings/calendars/new/", team_views.calendar_edit, name="external_new"),
+    path("settings/calendars/<int:pk>/", team_views.calendar_edit, name="external_edit"),
+    path("settings/calendars/<int:pk>/delete/", team_views.calendar_delete, name="external_delete"),
+    path("settings/calendars/sync/", team_views.calendar_sync, name="calendar_sync"),
     path("settings/look/", views.look_settings, name="look_settings"),
     path("settings/churches/new/", views.church_edit, name="church_new"),
     path("settings/churches/<int:pk>/", views.church_edit, name="church_edit"),
@@ -48,4 +58,8 @@ urlpatterns = [
     path("settings/types/<int:pk>/", views.event_type_edit, name="type_edit"),
     path("settings/types/<int:pk>/full-report/", views.event_type_toggle_report, name="type_toggle_report"),
     path("settings/quarters/<int:pk>/", views.quarter_edit, name="quarter_edit"),
+    # Pages from before everything moved into four tabs, so old bookmarks and emails keep working.
+    *[path(old, RedirectView.as_view(pattern_name=new)) for old, new in [
+        ("review/", "events:home"), ("review/flyers/", "events:home"), ("designer/", "events:home"),
+        ("region/", "events:list"), ("post-reports/", "events:results"), ("reports/", "events:results")]],
 ]

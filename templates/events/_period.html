@@ -1,0 +1,11 @@
+{% load i18n %}
+<div class="period">
+  <div class="segments" role="group" aria-label="{% translate 'Show' %}">
+    {% for value, label in spans %}<a href="?span={{ value }}&on={{ period.start|date:'Y-m-d' }}{{ extra }}" class="{% if value == period.span %}on{% endif %}">{% if value == 'month' %}{% translate "Month" %}{% elif value == 'quarter' %}{% translate "Quarter" %}{% else %}{% translate "Year" %}{% endif %}</a>{% endfor %}
+  </div>
+  <div class="pager">
+    <a class="btn ghost" href="?{{ period.previous.query }}{{ extra }}" aria-label="{% translate 'Previous' %}">{% icon "chevron-left" %}</a>
+    <strong>{{ period.label }}</strong>
+    <a class="btn ghost" href="?{{ period.next.query }}{{ extra }}" aria-label="{% translate 'Next' %}">{% icon "chevron-right" %}</a>
+  </div>
+</div>

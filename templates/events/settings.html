@@ -1,11 +1,11 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
 <h1>{% translate "Settings" %}</h1>
-<form method="post" class="card">{% csrf_token %}
-  <h2 style="margin-top:0">{% translate "Rules" %}</h2>
-  <div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
-  <button class="btn">{% translate "Save" %}</button>
-</form>
+<a class="card row spread link-card" href="{% url 'users' %}">
+  <span><strong>{% icon "users" %}{% translate "Users" %}</strong><br><span class="small muted">{% translate "Who can log in, and what each person does." %}</span></span>{% icon "chevron-right" %}</a>
+<a class="card row spread link-card" href="{% url 'events:calendars' %}">
+  <span><strong>{% icon "calendar" %}{% translate "Connected calendars" %}</strong><br><span class="small muted">{% translate "Church Board, Google Calendar and others." %}</span></span>
+  {% if calendars %}<span class="badge b-approved">{{ calendars|length }}</span>{% endif %}{% icon "chevron-right" %}</a>
 <a class="card row spread" href="{% url 'events:look_settings' %}" style="text-decoration:none;color:inherit">
   <span class="row" style="flex-wrap:nowrap">{% if brand_logo %}<img src="{{ brand_logo }}" alt="" width="40" height="40" style="border-radius:10px;object-fit:contain;background:#fff">{% else %}<span class="dot" style="width:40px;height:40px;border-radius:10px;background:{{ brand_color }}"></span>{% endif %}
     <span><strong>{% translate "Look" %}</strong><br><span class="small muted">{% translate "App name, logo and main color." %}</span></span></span>
@@ -15,27 +15,33 @@
   <span><strong>{% icon "mail" %}{% translate "Email reminders" %}</strong><br><span class="small muted">{% translate "Send deadline reminders and notifications by email." %}</span></span>
   {% if site.email_ready %}<span class="badge b-approved">{% translate "On" %}</span>{% else %}<span class="badge b-none">{% translate "Off" %}</span>{% endif %}
 </a>
+<form method="post" enctype="multipart/form-data" class="card" id="rules">{% csrf_token %}
+  <h2 style="margin-top:0">{% translate "Rules" %}</h2>
+  <div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
+  <button class="btn">{% translate "Save" %}</button>
+</form>
 <div class="grid">
   <div class="card">
     <div class="row spread"><h2 style="margin:0">{% translate "Churches" %}</h2><a class="btn ghost" href="{% url 'events:church_new' %}">{% icon "plus" %}{% translate "Add" %}</a></div>
     <ul>{% for c in churches %}<li><span class="dot" style="background:{{ c.color }}"></span><a href="{% url 'events:church_edit' c.pk %}">{{ c }}</a> <span class="small muted">· {{ c.n_users }} {% translate "users" %}</span>{% if not c.is_active %} <span class="badge b-none">{% translate "inactive" %}</span>{% endif %}</li>{% endfor %}</ul>
   </div>
   <div class="card">
+    <h2 style="margin-top:0">{% translate "Quarter deadlines" %}</h2>
+    {% if site.submission_cycle != 'quarter' %}<p class="small muted">{% translate "Only used when churches send their events every quarter." %}</p>{% endif %}
+    <ul>{% for q in quarters %}<li>{{ q.label }}: <a href="{% url 'events:quarter_edit' q.pk %}">{{ q.submission_deadline|date:"j M Y" }}</a></li>{% endfor %}</ul>
+  </div>
+</div>
+  <div class="card">
     <div class="row spread" id="types"><h2 style="margin:0">{% translate "Event types" %}</h2><a class="btn ghost" href="{% url 'events:type_new' %}">{% icon "plus" %}{% translate "Add" %}</a></div>
     <p class="small muted">{% translate "Turn on “Full report” for events that also report members who supported, fruits and Bible studies." %}</p>
-    {% for t in types %}
+    <div class="type-grid">{% for t in types %}
     <div class="row spread type-row">
-      <span><a href="{% url 'events:type_edit' t.pk %}">{{ t.name_es }} / {{ t.name_en }}</a>{% if not t.is_active %} <span class="badge b-none">{% translate "inactive" %}</span>{% endif %}</span>
+      <span>{% icon t.icon %}<a href="{% url 'events:type_edit' t.pk %}">{{ t.name_es }} / {{ t.name_en }}</a>{% if not t.is_active %} <span class="badge b-none">{% translate "inactive" %}</span>{% endif %}</span>
       <form method="post" action="{% url 'events:type_toggle_report' t.pk %}">{% csrf_token %}
         <button class="switch{% if t.full_report %} on{% endif %}" aria-pressed="{{ t.full_report|yesno:'true,false' }}">
           <span class="knob"></span>{% translate "Full report" %}</button>
       </form>
     </div>
-    {% endfor %}
+    {% endfor %}</div>
   </div>
-  <div class="card">
-    <h2 style="margin-top:0">{% translate "Quarter deadlines" %}</h2>
-    <ul>{% for q in quarters %}<li>{{ q.label }}: <a href="{% url 'events:quarter_edit' q.pk %}">{{ q.submission_deadline|date:"j M Y" }}</a></li>{% endfor %}</ul>
-  </div>
-</div>
 {% endblock %}

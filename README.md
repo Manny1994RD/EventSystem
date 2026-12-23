@@ -2,38 +2,63 @@
 
 A web app for planning each quarter's church events across the region. It works on any phone or computer, and nobody has to install anything.
 
-- Churches add their events for the quarter and send them for approval.
-- The Regional Events Rep or the Overseer approves events, asks for changes or declines them.
-- **2 events per day across the whole region.** A church can't send a third event for a full day. It can ask for an exception, and the Regional Events Rep or the Overseer can approve it.
-- **Flyers:** the church uploads the flyer, and the Overseer or the Regional Events Rep reviews it. If the flyer needs changes, they send it to the Graphic Designer with notes. After the designer uploads the fix, they give the final OK. You can switch this to automatic approval in Settings.
-- **Flyer deadlines:** due 2 weeks before the event, with a final deadline 1 week before. Both can be changed in Settings.
-- **Changes after approval:**
-  - If the Regional Events Rep or the Overseer moves an event, the change applies right away and the church is notified.
-  - If a church asks for a change, the Regional Events Rep and the Overseer are notified and approve or decline it.
-- **Quarters** run Jan–Mar, Apr–Jun, Jul–Sep and Oct–Dec. Submissions are due 2 weeks before the quarter starts. Anything sent after that is marked "late".
-- **Public calendar** at `/public/`: members can see approved events without logging in. Under the month there is a slideshow of this week's and next week's events, with the flyer, the time and an **Invite on WhatsApp** button. The page refreshes itself.
-- **Reports:** download as Excel or PDF, filtered by quarter, church, type or status.
-- **Post-event reports:** after an event, the church reports how many Church of God members and supporters from other churches attended (and from which churches), invites, the cost, the **fragrance** (testimonies or something nice that happened) and photos. Bible socials also ask for members who supported, fruits and Bible studies; Seminars also get it from the start, and admins can switch the full report on or off for any event type in Settings. The Regional Events Rep and the Overseer are notified, and the totals show on the **After the event** page and in the Excel download.
-- **Languages:** Spanish and English. Each person picks one with the ES / EN buttons.
-- **Calendar subscription:** on the calendar pages, "Add these events to my phone's calendar" subscribes Google Calendar, Apple Calendar or Outlook to the approved events (`/calendar.ics`). They update by themselves.
-- **Copy this event:** start a new event from an earlier one (for example another Mexican night). Everything is filled in except the date, and you can reuse the same flyer, which goes to review again.
-- **TV mode** (`/public/tv/`): a full-screen slideshow of upcoming events with flyers and a clock, for a TV or projector in the church. Double-click for full screen.
-- **Your look:** Settings → Look sets the app name, logo and main color. They're used everywhere, including the app icon.
-- **Install it like an app:** on a phone, open the link and choose "Add to Home Screen". It opens full screen with its own icon.
-- **Dark mode** follows the phone or computer setting.
-- **In-app notifications** (🔔).
-- **Email reminders:** off until an admin turns them on (see below). WhatsApp to the region's group chat is planned for later.
+## Four tabs
+
+| Tab | What it's for |
+|---|---|
+| **Home** | Your to-do list. Every task opens the right place with one tap. |
+| **Calendar** | This month and the next ones: every church's events, plus the other calendars you connect. |
+| **Events** | What each church has planned for a month, quarter or year, and its status. |
+| **Results** | How the events went: attendance, fruits, Bible studies, invites, cost and testimonies, with Excel and PDF. |
+
+## How it works
+
+1. **The church adds an event** in four short steps: what, when, needs, send. It can start from a **template**, and one form can add the same event on several dates.
+2. **The Regional Events Rep or the Overseer approves it** (or asks for changes). Events they add themselves are approved right away.
+3. **The teams are told automatically**, only for what the event asked for:
+   - **Flyer or invitation:** the church uploads it, or asks the Graphic Designer to make it. The Regional Rep or Overseer gives the final OK, or sends it back to the designer with notes.
+   - **Media team** (photos, video, live stream, sound): each member answers "I can go" or "I can't", and the team is picked from there.
+   - **Funds (patrocinio):** the person in charge sends the form, the church returns it filled in, and the funds are approved or declined. Upload your usual form in Settings → Rules and it goes out by itself.
+   - **Help from other churches:** the other churches are notified and see it on their Home, with who to call.
+4. **It shows on the calendars**, and in Church Board if it's connected.
+5. **After the event the church fills in the results**, which add up per church and per period.
+
+If nobody has a job yet (for example, no designer), its tasks go to the Regional Rep and the Overseer.
+
+## Rules (all can be changed in Settings)
+
+- Churches send their events every **month, quarter or year**. The default is every quarter, due 2 weeks before it starts. Later ones are marked "late".
+- At most **2 events per day** in the whole region. A church can ask for an exception.
+- Flyers are due 2 weeks before the event, 1 week at the latest.
+- If the Regional Rep or the Overseer moves an event, it applies right away. If a church asks to change an approved event, they decide.
+
+## Also included
+
+- **Public calendar** at `/public/` (no login) with a slideshow and an **Invite on WhatsApp** button, and **TV mode** at `/public/tv/`.
+- **Phone calendars:** members can add the events to Google, Apple or Outlook.
+- Spanish and English (each person chooses in My account), dark mode, your own name, logo and color, and "Add to Home Screen".
 
 ## Roles
 
 | Role | Can do |
 |---|---|
-| Church Leader / Church Events Rep | Add, edit and send their church's events. Upload flyers. Ask for changes to approved events |
-| Regional Events Rep / Overseer | Approve, decline or change any event. Approve exceptions. Review flyers and send them to the designer. See the region overview and reports |
-| Graphic Designer | See the flyers that need fixes and upload the corrected versions |
+| Church Leader / Church Events Rep | Add and send their church's events, flyers, sponsorship forms and results |
+| Regional Events Rep / Overseer | Approve everything, add events for any church, allow exceptions, see all results |
+| Graphic Designer | Make and fix flyers and invitations |
+| Media Team | Say who can go, and pick the team for each event |
+| Funds / Sponsorship | Send the patrocinio form and approve the funds |
 | Tech Admin | Manage the system |
 
-Anyone with **"can manage users and settings"** turned on (for example the Regional Events Rep) can add users and churches, edit event types and change the rules and deadlines.
+One person can do several jobs: tick the **"also"** boxes on their user. Anyone with **"can manage users and settings"** can open Settings.
+
+## Connecting Church Board (and other calendars)
+
+Open **Settings → Connected calendars**.
+
+- **Our events in Church Board:** copy the link shown there. In Church Board's admin page, choose **Calendars → + Add a calendar**, paste it and save. If both apps run on the same Zima server you can also use `http://<zima-ip>:8000/calendar.ics`.
+- **Google Calendar here:** press **Add a calendar** and paste the same iCal link you use in Church Board. Services and holidays then show next to the events, so nobody plans on top of them. They don't use up the 2 events per day, private events are never shown, and they stay off the public calendar unless you allow it.
+
+Calendars are read again every 15 minutes.
 
 ## Installing on the Zima server
 
@@ -97,7 +122,7 @@ You can also choose to email every notification. People only get emails if their
 - `DATA_PATH` (default `/DATA/AppData/church-events/data`): the database (`db.sqlite3`), the flyers and photos (`media/`) and the secret key.
 - `BACKUP_PATH` (default `/DATA/AppData/church-events/backups`): one backup per day, keeping the last 14. **Point this at a different drive** (for example a USB disk) so a broken disk doesn't take the backups with it.
 
-The `scheduler` container makes the backups and sends the daily email reminders. ZimaOS shows each container's health (the app has a built-in health check), and restarts it if it stops.
+The `scheduler` container reads the other calendars, makes the backups and sends the daily email reminders. The app also makes a backup by itself before an update changes the database. ZimaOS shows each container's health (the app has a built-in health check), and restarts it if it stops.
 
 To restore a backup: stop the app, extract the backup file into `DATA_PATH`, then start the app again.
 

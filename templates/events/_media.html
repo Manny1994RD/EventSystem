@@ -1,0 +1,32 @@
+{% load i18n %}
+<div class="card" id="media">
+  <h3>{% icon "camera" %}{% translate "Media team" %} {% if media %}<span class="badge b-{{ media.status }}">{{ media.get_status_display }}</span>{% endif %}</h3>
+  <p>{{ event.media_labels|join:" · " }}{% if event.media_notes %}<br><span class="muted">{{ event.media_notes }}</span>{% endif %}</p>
+  {% if not media %}<p class="small muted">{% translate "The team is asked as soon as the event is approved." %}</p>{% endif %}
+  {% if media.assigned %}<p><strong>{% translate "Going" %}:</strong> {{ media.assigned|join:", " }}</p>{% endif %}
+  {% if media.note %}<p class="small">{{ media.note|linebreaksbr }}</p>{% endif %}
+
+  {% if can_answer_media and not event.is_past %}
+  <form method="post" action="{% url 'events:media_reply' event.pk %}" class="answer">{% csrf_token %}
+    <strong>{% translate "Can you go?" %}</strong>
+    <div class="row">
+      <button class="btn {% if media_reply.available %}ok{% else %}ghost{% endif %}" name="answer" value="yes">{% icon "check" %}{% translate "I can go" %}</button>
+      <button class="btn {% if media_reply.available == False %}bad{% else %}ghost{% endif %}" name="answer" value="no">{% icon "x" %}{% translate "I can't" %}</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if can_pick_media and not event.is_past %}
+  <details {% if media.status == 'waiting' %}open{% endif %}><summary>{% if media.assigned %}{% translate "Change who goes" %}{% else %}{% translate "Pick who goes" %}{% endif %}</summary>
+  <form method="post" action="{% url 'events:media_assign' event.pk %}">{% csrf_token %}
+    {% for person, reply in media_people %}
+    <label class="choice person"><input type="checkbox" name="member" value="{{ person.pk }}" {% if reply.assigned %}checked{% endif %}> {{ person }}
+      {% if reply.available %}<span class="badge b-approved">{% translate "available" %}</span>{% elif reply.available == False %}<span class="badge b-declined">{% translate "can't go" %}</span>{% else %}<span class="badge b-draft">{% translate "no answer yet" %}</span>{% endif %}</label>
+    {% empty %}<p class="small muted">{% translate "Nobody is in the media team yet. Add them in Settings → Users." %}</p>{% endfor %}
+    {% if media_people %}<button class="btn ok block" style="margin:.5rem 0">{% icon "check" %}{% translate "Confirm the team" %}</button>{% endif %}
+    <details><summary class="small">{% translate "Nobody can go?" %}</summary>
+      <div class="field"><label for="id_media_note">{% translate "Tell the church why" %}</label><input type="text" id="id_media_note" name="note" maxlength="300"></div>
+      <button class="btn ghost" name="none" value="1">{% translate "Tell the church nobody can go" %}</button></details>
+  </form></details>
+  {% endif %}
+</div>

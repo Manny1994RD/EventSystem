@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a class="inline-icon" href="{% url 'events:settings' %}">{% icon "chevron-left" %}{% translate "Settings" %}</a></p>
+<h1>{% translate "Connected calendars" %}</h1>
+
+<section class="card">
+  <h2 class="card-title">{% icon "send" %}{% translate "Show our events in Church Board (or any calendar)" %}</h2>
+  <p>{% translate "Approved events appear there by themselves, and changes follow." %}</p>
+  <ol class="tight">
+    <li>{% translate "Copy this link:" %}
+      <div class="copy-row"><code>{{ subscribe.ics_url }}</code>
+      <button type="button" class="btn ghost" data-copy="{{ subscribe.ics_url }}" data-copied="{% translate 'Link copied!' %}">{% icon "copy" %}{% translate "Copy" %}</button></div></li>
+    <li>{% translate "In Church Board, open the admin page → Calendars → “+ Add a calendar”." %}</li>
+    <li>{% translate "Name it (for example “Events”), paste the link, choose a category and save." %}</li>
+  </ol>
+  <p class="small muted">{% translate "If both apps are on the same server and that link doesn't open, use the server's own address instead, for example http://192.168.1.20:8000/calendar.ics" %}</p>
+</section>
+
+<section class="card">
+  <div class="row spread"><h2 class="card-title">{% icon "download" %}{% translate "Show other calendars here" %}</h2>
+    <a class="btn" href="{% url 'events:external_new' %}">{% icon "plus" %}{% translate "Add a calendar" %}</a></div>
+  <p>{% translate "Services, holidays or meetings from Google Calendar show next to the events, so nobody plans on top of them. Use the same iCal links you already have in Church Board." %}</p>
+  {% for c in calendars %}
+  <div class="row spread type-row">
+    <span><span class="dot square" style="background:{{ c.color }}"></span><strong><a href="{% url 'events:external_edit' c.pk %}">{{ c }}</a></strong>
+      {% if not c.is_active %}<span class="badge b-draft">{% translate "Off" %}</span>{% elif c.last_error %}<span class="badge b-declined">{% translate "Problem" %}</span>{% else %}<span class="badge b-approved">{% translate "Connected" %}</span>{% endif %}
+      <br><span class="small muted">{% if c.last_error %}{{ c.last_error }}{% elif c.synced_at %}{% blocktranslate with t=c.synced_at|timesince %}read {{ t }} ago{% endblocktranslate %}{% endif %}</span></span>
+    <form method="post" action="{% url 'events:external_delete' c.pk %}">{% csrf_token %}<button class="btn link" data-confirm="{% translate 'Remove this calendar from the app? It stays in Google.' %}">{% icon "trash" %}{% translate "Remove" %}</button></form>
+  </div>
+  {% empty %}<p class="muted">{% translate "None yet." %}</p>{% endfor %}
+  {% if calendars %}<form method="post" action="{% url 'events:calendar_sync' %}" style="margin-top:.75rem">{% csrf_token %}<button class="btn ghost">{% icon "refresh" %}{% translate "Read them again now" %}</button></form>{% endif %}
+  <details><summary>{% translate "Where do I find the link in Google Calendar?" %}</summary>
+    <ol class="tight small"><li>{% translate "On a computer, open Google Calendar → Settings." %}</li>
+    <li>{% translate "On the left, click the calendar's name, then “Integrate calendar”." %}</li>
+    <li>{% translate "Copy “Secret address in iCal format”. Treat it like a password." %}</li></ol></details>
+</section>
+{% endblock %}

@@ -1,6 +1,8 @@
 """Business rules for events and flyers. Views call these; they handle permissions first."""
 
+from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone, translation
 from django.utils.translation import gettext_lazy as _
 
@@ -14,12 +16,17 @@ from .models import (
     Event,
     EventReport,
     EventStatus,
+    EventTemplate,
     Flyer,
+    FlyerPlan,
     FlyerStatus,
+    MediaReply,
     Notification,
     ReportPhoto,
     SiteSettings,
+    TeamRequest,
 )
+from .periods import submission_period
 
 
 class DayFull(Exception):
@@ -74,12 +81,21 @@ def reviewers():
     return User.objects.filter(is_active=True, role__in=[Role.REGIONAL_REP, Role.OVERSEER])
 
 
-def flyer_reviewers():
-    return User.objects.filter(is_active=True, role__in=[Role.REGIONAL_REP, Role.OVERSEER])
-
-
 def designers():
-    return User.objects.filter(is_active=True, role=Role.DESIGNER)
+    return User.objects.filter(is_active=True).filter(Q(role=Role.DESIGNER) | Q(also_designer=True))
+
+
+def media_team():
+    return User.objects.filter(is_active=True).filter(Q(role=Role.MEDIA) | Q(also_media=True))
+
+
+def funds_team():
+    return User.objects.filter(is_active=True).filter(Q(role=Role.FUNDS) | Q(also_funds=True))
+
+
+def or_reviewers(team):
+    """If nobody has this job yet, the Regional Events Rep and the Overseer get its messages and tasks."""
+    return team if team.exists() else reviewers()
 
 
 def church_users(church):
@@ -110,7 +126,10 @@ def clear_day_exception(event):
 # --- permissions ------------------------------------------------------------
 
 def can_view(user, event):
-    return user.sees_all_churches or (user.is_church_user and user.church_id == event.church_id)
+    if user.sees_all_churches or is_own_church(user, event):
+        return True
+    # Someone from a church who also designs, does media or handles funds can open the events that need them.
+    return event.status == EventStatus.APPROVED and (user.is_designer or user.is_media or user.is_funds)
 
 
 def is_own_church(user, event):
@@ -123,6 +142,16 @@ def can_edit(user, event):
     return is_own_church(user, event) and event.status in (EventStatus.DRAFT, EventStatus.CHANGES)
 
 
+def can_submit(user, event):
+    """The church sends its own events; the Regional Rep or Overseer sends the ones they created."""
+    mine = is_own_church(user, event) or (user.is_reviewer and event.created_by_id == user.pk)
+    return mine and event.status in (EventStatus.DRAFT, EventStatus.CHANGES)
+
+
+def can_design(user, event):
+    return event.flyer_status == FlyerStatus.DESIGNER and (user.is_designer or user.is_reviewer)
+
+
 def can_upload_flyer(user, event):
     if event.status in (EventStatus.CANCELLED, EventStatus.DECLINED):
         return False
@@ -133,7 +162,7 @@ def can_upload_flyer(user, event):
 
 @transaction.atomic
 def submit_event(event, user, exception_reason=""):
-    if not is_own_church(user, event) or event.status not in (EventStatus.DRAFT, EventStatus.CHANGES):
+    if not can_submit(user, event):
         raise NotAllowed
     taken = events_on_day(event.date, exclude=event)
     if len(taken) >= SiteSettings.load().max_events_per_day:
@@ -144,9 +173,13 @@ def submit_event(event, user, exception_reason=""):
     first_time = event.submitted_at is None
     event.status = EventStatus.SUBMITTED
     event.submitted_at = timezone.now()
-    if timezone.localdate() > event.quarter.submission_deadline:
+    if timezone.localdate() > submission_period(event.date).deadline:
         event.is_late = True
     event.save()
+    if user.is_reviewer:
+        # They are the ones who approve, so their own events don't wait for anybody.
+        review_event(event, user, "approve", override=event.exception_requested)
+        return
     if event.exception_requested:
         log(event, user, _("Sent for approval, asking for an exception because the day is full: %(reason)s"),
             reason=event.exception_reason)
@@ -207,6 +240,15 @@ def review_event(event, user, decision, comment="", override=False):
     event.reviewed_by = user
     event.reviewed_at = timezone.now()
     event.save()
+    if decision == "approve":
+        start_team_requests(event, user)
+        if event.needs_support:
+            others = User.objects.filter(is_active=True, role__in=[Role.CHURCH_LEADER, Role.CHURCH_REP]).exclude(
+                church=event.church)
+            notify(others, event, _("%(church)s needs help with “%(title)s” (%(date)s): %(notes)s"), exclude=user,
+                   notes=event.support_notes, **_about(event))
+    elif decision == "cancel":
+        tell_teams(event, user, _("“%(title)s” (%(date)s, %(church)s) was CANCELLED. You don't need to do anything more."))
     if comment.strip():
         log(event, user, _("%(action)s Comment: %(comment)s"), action=text, comment=comment.strip())
     else:
@@ -238,6 +280,10 @@ def reviewer_update(event, user, old_values, override=False):
         changes.append(f"{old_values['start_time']:%H:%M} → {event.start_time:%H:%M}")
     if old_values.get("location") != event.location:
         changes.append(f"{old_values['location']} → {event.location}")
+    if event.status == EventStatus.APPROVED:
+        start_team_requests(event, user)
+        if changes:
+            tell_teams(event, user, _("“%(title)s” (%(church)s) changed: %(changes)s"), changes="; ".join(changes))
     summary = "; ".join(changes) or "—"
     log(event, user, _("Updated by %(user)s: %(changes)s"), user=user, changes=summary)
     if event.status != EventStatus.DRAFT:
@@ -296,6 +342,10 @@ def decide_change(change, user, approve, comment="", override=False):
             event.end_time = change.new_end_time or event.end_time
             event.location = change.new_location or event.location
         event.save()
+        if change.cancel:
+            tell_teams(event, user, _("“%(title)s” (%(date)s, %(church)s) was CANCELLED. You don't need to do anything more."))
+        else:
+            tell_teams(event, user, _("“%(title)s” (%(church)s) changed. It is now on %(date)s. Please check that you can still help."))
         change.status = ChangeRequest.Status.APPROVED
         church_text = _("Your change to “%(title)s” was approved by %(user)s.")
         log(event, user, _("Change approved."))
@@ -314,11 +364,9 @@ def decide_change(change, user, approve, comment="", override=False):
 
 @transaction.atomic
 def upload_flyer(event, user, uploaded_file):
-    designer_fix = user.is_designer
-    if designer_fix:
-        if event.flyer_status != FlyerStatus.DESIGNER:
-            raise NotAllowed
-    elif not can_upload_flyer(user, event):
+    # A church uploading its own flyer, or a reviewer uploading one, isn't "the designer's version".
+    designer_fix = can_design(user, event) and not is_own_church(user, event) and not user.is_reviewer
+    if not designer_fix and not can_upload_flyer(user, event):
         raise NotAllowed
     last = event.latest_flyer
     flyer = Flyer.objects.create(
@@ -332,22 +380,25 @@ def upload_flyer(event, user, uploaded_file):
     params = dict(title=event.title, date=fmt_date(event.date), church=event.church, version=flyer.version)
     if designer_fix and settings.auto_approve_designer_flyers:
         event.flyer_status = FlyerStatus.APPROVED
-        log(event, user, _("Designer uploaded the fixed flyer (version %(version)s). Approved automatically."), **params)
-        notify(list(church_users(event.church)) + list(flyer_reviewers()), event,
-               _("The fixed flyer for “%(title)s” is ready and approved."), exclude=user, **params)
+        log(event, user, _("Designer uploaded the flyer (version %(version)s). Approved automatically."), **params)
+        notify(list(church_users(event.church)) + list(reviewers()), event,
+               _("The designer's flyer for “%(title)s” is ready and approved."), exclude=user, **params)
     elif designer_fix:
         event.flyer_status = FlyerStatus.PENDING
-        log(event, user, _("Designer uploaded the fixed flyer (version %(version)s)."), **params)
-        notify(flyer_reviewers(), event, _("The designer fixed the flyer for “%(title)s” (%(church)s). It needs your final OK."),
+        log(event, user, _("Designer uploaded the flyer (version %(version)s)."), **params)
+        notify(reviewers(), event, _("The designer uploaded the flyer for “%(title)s” (%(church)s). It needs your final OK."),
                exclude=user, **params)
     elif user.can_review_flyers:
         event.flyer_status = FlyerStatus.APPROVED
+        event.flyer_plan = FlyerPlan.OWN if event.flyer_plan == FlyerPlan.NONE else event.flyer_plan
         log(event, user, _("Flyer uploaded and approved by %(user)s (version %(version)s)."), user=user, **params)
     else:
         event.flyer_status = FlyerStatus.PENDING
+        event.flyer_plan = FlyerPlan.OWN if event.flyer_plan == FlyerPlan.NONE else event.flyer_plan
         log(event, user, _("Flyer uploaded (version %(version)s)."), **params)
-        notify(flyer_reviewers(), event, _("New flyer from %(church)s for “%(title)s” (%(date)s) to review."),
-               exclude=user, **params)
+        if event.status != EventStatus.DRAFT:  # a draft's flyer is reviewed together with the event, once sent
+            notify(reviewers(), event, _("New flyer from %(church)s for “%(title)s” (%(date)s) to review."),
+                   exclude=user, **params)
     event.save()
     return flyer
 
@@ -355,8 +406,6 @@ def upload_flyer(event, user, uploaded_file):
 @transaction.atomic
 def copy_flyer(source_flyer, event, user):
     """Reuse a flyer from an earlier event. It goes to review again, since the date on it usually changes."""
-    from django.core.files.base import ContentFile
-
     with source_flyer.file.open("rb") as fh:
         content = ContentFile(fh.read(), name=source_flyer.original_name)
     return upload_flyer(event, user, content)
@@ -379,7 +428,7 @@ def review_flyer(event, user, approve, notes=""):
         flyer.review_notes = notes.strip()
         flyer.save()
         log(event, user, _("Flyer sent to the designer: %(notes)s"), **params)
-        notify(designers(), event, _("Flyer for “%(title)s” (%(church)s) needs adjustments: %(notes)s"),
+        notify(or_reviewers(designers()), event, _("Flyer for “%(title)s” (%(church)s) needs adjustments: %(notes)s"),
                exclude=user, **params)
         notify(church_users(event.church), event,
                _("The flyer for “%(title)s” was sent to the graphic designer for adjustments."), exclude=user, **params)
@@ -389,7 +438,7 @@ def review_flyer(event, user, approve, notes=""):
 # --- post-event reports -----------------------------------------------------
 
 def can_write_report(user, event):
-    return (is_own_church(user, event) and event.status == EventStatus.APPROVED
+    return ((is_own_church(user, event) or user.is_reviewer) and event.status == EventStatus.APPROVED
             and event.date <= timezone.localdate())
 
 
@@ -429,3 +478,245 @@ def return_report(report, user, comment):
     notify(church_users(event.church), event,
            _("%(user)s asked for corrections to the report for “%(title)s”: %(comment)s"),
            exclude=user, user=user, title=event.title, comment=comment.strip())
+
+
+# --- teams: designer, media, funds ------------------------------------------
+
+def _about(event):
+    return dict(title=event.title, date=fmt_date(event.date), church=event.church)
+
+
+def start_team_requests(event, user):
+    """Once an event is approved, tell each team it asked for. Safe to call again after an edit."""
+    if (event.flyer_plan == FlyerPlan.DESIGN and event.flyer_status == FlyerStatus.NONE):
+        event.flyer_status = FlyerStatus.DESIGNER
+        event.save(update_fields=["flyer_status"])
+        notify(or_reviewers(designers()), event,
+               _("Please make the flyer for “%(title)s” (%(church)s, %(date)s)."), exclude=user, **_about(event))
+    wanted = {TeamRequest.Kind.MEDIA: event.needs_media, TeamRequest.Kind.FUNDS: event.needs_funds}
+    for kind, needed in wanted.items():
+        req = event.team_requests.filter(kind=kind).first()
+        if not needed:
+            if req and req.is_open:
+                req.delete()
+            continue
+        if req:
+            continue
+        req = TeamRequest.objects.create(event=event, kind=kind)
+        if kind == TeamRequest.Kind.MEDIA:
+            notify(or_reviewers(media_team()), event,
+                   _("“%(title)s” (%(church)s, %(date)s) needs the media team. Can you go?"), exclude=user, **_about(event))
+            continue
+        form = SiteSettings.load().funds_form
+        if form:
+            # The usual form goes out by itself, so the person in charge only has to answer.
+            req.status = TeamRequest.Status.FORM_SENT
+            req.save()
+            notify(church_users(event.church), event,
+                   _("Fill in the sponsorship form for “%(title)s” and send it back in the app."), **_about(event))
+        notify(or_reviewers(funds_team()), event,
+               _("“%(title)s” (%(church)s, %(date)s) asks for funds (patrocinio)."), exclude=user, **_about(event))
+
+
+def tell_teams(event, user, text, **params):
+    """Tell everybody already helping with this event that something changed."""
+    people = []
+    for req in event.team_requests.prefetch_related("replies__user"):
+        people += req.assigned if req.kind == TeamRequest.Kind.MEDIA else ([req.handled_by] if req.handled_by else [])
+    if event.flyer_status == FlyerStatus.DESIGNER:
+        people += list(designers())
+    notify(people, event, text, exclude=user, **{**_about(event), **params})
+
+
+def handles(user, kind):
+    if user.is_reviewer:
+        return True
+    return user.is_media if kind == TeamRequest.Kind.MEDIA else user.is_funds
+
+
+def _live(req):
+    if req.event.status != EventStatus.APPROVED:
+        raise NotAllowed
+
+
+@transaction.atomic
+def media_reply(req, user, available):
+    """A media team member says "I can go" or "I can't"."""
+    _live(req)
+    if req.kind != TeamRequest.Kind.MEDIA or not user.is_media:
+        raise NotAllowed
+    reply, _created = MediaReply.objects.get_or_create(request=req, user=user)
+    was_assigned = reply.assigned
+    reply.available = available
+    reply.assigned = reply.assigned and available
+    reply.save()
+    if was_assigned and not available:
+        # Somebody who had been picked can't go any more: the team has to look at it again.
+        if not req.replies.filter(assigned=True).exists():
+            req.status = TeamRequest.Status.WAITING
+            req.save()
+        notify(list(media_team()) + list(reviewers()), req.event,
+               _("%(user)s can no longer go to “%(title)s” (%(date)s)."), exclude=user, user=user, **_about(req.event))
+
+
+@transaction.atomic
+def media_assign(req, user, member_ids, note=""):
+    """Pick who goes. Picking nobody means the team can't make it."""
+    _live(req)
+    if req.kind != TeamRequest.Kind.MEDIA or not handles(user, req.kind):
+        raise NotAllowed
+    picked = list(media_team().filter(pk__in=member_ids))
+    if not picked and not note.strip():
+        raise NotAllowed
+    before = {r.user_id for r in req.replies.filter(assigned=True)}
+    req.replies.update(assigned=False)
+    for member in picked:
+        MediaReply.objects.update_or_create(request=req, user=member, defaults={"assigned": True, "available": True})
+    req.status = TeamRequest.Status.CONFIRMED if picked else TeamRequest.Status.DECLINED
+    req.note, req.handled_by = note.strip(), user
+    req.save()
+    event, about = req.event, _about(req.event)
+    if picked:
+        names = ", ".join(str(m) for m in picked)
+        log(event, user, _("Media team confirmed: %(names)s"), names=names)
+        notify([m for m in picked if m.pk not in before], event,
+               _("You're going to “%(title)s” (%(church)s, %(date)s) with the media team."), exclude=user, **about)
+        notify(church_users(event.church), event,
+               _("The media team is confirmed for “%(title)s”: %(names)s"), exclude=user, names=names, **about)
+    else:
+        log(event, user, _("The media team can't go. %(note)s"), note=note.strip())
+        notify(church_users(event.church), event,
+               _("The media team can't go to “%(title)s”. %(note)s"), exclude=user, note=note.strip(), **about)
+
+
+@transaction.atomic
+def funds_send_form(req, user, form_file=None, form_link="", note=""):
+    _live(req)
+    if req.kind != TeamRequest.Kind.FUNDS or not handles(user, req.kind) or not req.is_open:
+        raise NotAllowed
+    if form_file:
+        req.form_file = form_file
+    req.form_link = form_link or ("" if form_file else req.form_link)
+    req.note, req.handled_by, req.status = note.strip(), user, TeamRequest.Status.FORM_SENT
+    req.save()
+    log(req.event, user, _("Sponsorship form sent to the church."))
+    notify(church_users(req.event.church), req.event,
+           _("Fill in the sponsorship form for “%(title)s” and send it back in the app."), exclude=user, **_about(req.event))
+
+
+@transaction.atomic
+def funds_return_form(req, user, completed_file):
+    _live(req)
+    if (req.kind != TeamRequest.Kind.FUNDS or not (is_own_church(user, req.event) or user.is_reviewer)
+            or req.status not in (TeamRequest.Status.FORM_SENT, TeamRequest.Status.FORM_BACK)):
+        raise NotAllowed
+    req.completed_file, req.status = completed_file, TeamRequest.Status.FORM_BACK
+    req.save()
+    log(req.event, user, _("Sponsorship form filled in and sent back."))
+    notify(or_reviewers(funds_team()), req.event,
+           _("%(church)s sent back the sponsorship form for “%(title)s”."), exclude=user, **_about(req.event))
+
+
+@transaction.atomic
+def funds_decide(req, user, approve, amount=None, note=""):
+    _live(req)
+    if req.kind != TeamRequest.Kind.FUNDS or not handles(user, req.kind):
+        raise NotAllowed
+    if not approve and not note.strip():
+        raise NotAllowed
+    req.status = TeamRequest.Status.CONFIRMED if approve else TeamRequest.Status.DECLINED
+    req.amount_approved = amount if approve else None
+    req.note, req.handled_by = note.strip(), user
+    req.save()
+    event, about = req.event, _about(req.event)
+    money = f"RD${amount:,.2f}" if approve and amount is not None else ""
+    if approve:
+        log(event, user, _("Funds approved. %(money)s"), money=money)
+        notify(church_users(event.church), event, _("The funds for “%(title)s” were approved. %(money)s"),
+               exclude=user, money=money, **about)
+    else:
+        log(event, user, _("Funds not approved: %(note)s"), note=note.strip())
+        notify(church_users(event.church), event, _("The funds for “%(title)s” were not approved: %(note)s"),
+               exclude=user, note=note.strip(), **about)
+
+
+# --- creating events: repeats and templates ---------------------------------
+
+@transaction.atomic
+def create_events(event, user, extra_dates=(), flyer=None):
+    """Save a new event, plus a copy on each extra date. Returns all of them as drafts."""
+    event.created_by = user
+    created = []
+    content = flyer.read() if flyer else None
+    for date in [event.date, *sorted(set(extra_dates) - {event.date})]:
+        event.pk, event.date, event._state.adding = None, date, True
+        event.save()
+        copy = Event.objects.get(pk=event.pk)
+        log(copy, user, _("Event created as a draft."))
+        if content:
+            upload_flyer(copy, user, ContentFile(content, name=flyer.name))
+        created.append(copy)
+    return created
+
+
+TEMPLATE_FIELDS = ["title", "location", "description", "contact_name", "contact_phone", "expected_attendance",
+                   "needs_support", "support_notes", "flyer_plan", "flyer_request", "needs_funds", "funds_notes",
+                   "needs_media", "media_services", "media_notes"]
+
+
+def template_data(event):
+    data = {f: getattr(event, f) for f in TEMPLATE_FIELDS}
+    data.update(event_type=event.event_type_id, start_time=event.start_time.strftime("%H:%M"),
+                end_time=event.end_time.strftime("%H:%M") if event.end_time else "",
+                funds_amount=str(event.funds_amount) if event.funds_amount is not None else "")
+    return data
+
+
+def templates_for(user):
+    qs = EventTemplate.objects.select_related("church", "source_event")
+    if user.sees_all_churches:
+        return qs
+    return qs.filter(Q(church=None) | Q(church=user.church))
+
+
+def can_change_template(user, template):
+    return user.is_reviewer or user.can_manage or (
+        user.is_church_user and template.church_id is not None and template.church_id == user.church_id)
+
+
+def save_template(event, user, shared=False):
+    """Save an event as a template: for its own church, or (reviewers only) for every church."""
+    shared = shared or (user.is_reviewer and not user.is_church_user)
+    return EventTemplate.objects.create(
+        church=None if shared else event.church, name=event.title, data=template_data(event),
+        source_event=event, created_by=user)
+
+
+# --- what the event page shows ----------------------------------------------
+
+def steps(event):
+    """The progress line on an event: only the steps this event really has. State: done, now, stop or empty."""
+    stopped = event.status in (EventStatus.DECLINED, EventStatus.CANCELLED)
+    approved = event.status == EventStatus.APPROVED
+    out = [(_("Sent"), "now" if event.status == EventStatus.DRAFT else "done")]
+    out.append((_("Approved"), "done" if approved else "stop" if stopped or event.status == EventStatus.CHANGES
+                else "now" if event.status == EventStatus.SUBMITTED else ""))
+    if event.flyer_plan != FlyerPlan.NONE:
+        out.append((_("Flyer"), "done" if event.flyer_status == FlyerStatus.APPROVED
+                    else "now" if approved or event.flyer_status == FlyerStatus.PENDING else ""))
+    requests = list(event.team_requests.all())
+    if event.needs_media or event.needs_funds:
+        finished = approved and bool(requests) and not any(r.is_open for r in requests)
+        out.append((_("Teams"), "done" if finished else "now" if approved else ""))
+    out.append((_("Ready"), "done" if event.is_ready else ""))
+    report = EventReport.objects.filter(event=event, status=EventReport.Status.SUBMITTED).exists()
+    if approved and event.date <= timezone.localdate():
+        out.append((_("Results"), "done" if report else "now"))
+    return out
+
+
+def media_people(req):
+    """Everybody in the media team with what they answered, the available ones first."""
+    replies = {r.user_id: r for r in req.replies.all()}
+    people = [(user, replies.get(user.pk)) for user in media_team()]
+    return sorted(people, key=lambda p: 0 if p[1] and p[1].available else 1 if not p[1] or p[1].available is None else 2)

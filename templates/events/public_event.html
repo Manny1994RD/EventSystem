@@ -8,6 +8,7 @@
   <p><strong>{% icon "calendar" %}{{ event.date|date:"l j F Y" }}</strong><br>{% icon "clock" %}{{ event.start_time|time:"g:i A" }}{% if event.end_time %} – {{ event.end_time|time:"g:i A" }}{% endif %}</p>
   <p>{% icon "pin" %}{{ event.location }}</p>
   <p>{{ event.description|linebreaksbr }}</p>
+  {% if user.is_authenticated and event.needs_support %}<div class="msg info">{% icon "handshake" %}<strong>{% translate "Needs help from other churches" %}:</strong> {{ event.support_notes }}<br>{% translate "Call" %} {{ event.contact_name }}: <a href="tel:{{ event.contact_phone }}">{{ event.contact_phone }}</a></div>{% endif %}
   {% if flyer %}{% if flyer.is_image %}<img class="flyer-preview" src="{% url 'events:flyer_file' flyer.pk %}?v=preview" alt="flyer">
   {% else %}<a class="btn ghost" href="{% url 'events:flyer_file' flyer.pk %}" target="_blank">{% icon "file" %}{% translate "Open flyer (PDF)" %}</a>{% endif %}{% endif %}
 </div>

@@ -1,35 +1,39 @@
 {% load i18n %}
-<div class="row spread" style="margin-bottom:.5rem">
-  <a class="btn ghost" href="?y={{ prev_m|date:'Y' }}&m={{ prev_m|date:'n' }}">‹</a>
-  <h2 style="margin:0;text-transform:capitalize">{{ month|date:"F Y" }}</h2>
-  <a class="btn ghost" href="?y={{ next_m|date:'Y' }}&m={{ next_m|date:'n' }}">›</a>
+<div class="chips months">{% for m in months %}<a href="?y={{ m.date|date:'Y' }}&m={{ m.date|date:'n' }}" class="{% if m.on %}on{% endif %}">{{ m.date|date:"M" }}{% if m.count %} <span>{{ m.count }}</span>{% endif %}</a>{% endfor %}</div>
+<div class="pager" style="margin-bottom:.75rem">
+  <a class="btn ghost" href="?y={{ prev_m|date:'Y' }}&m={{ prev_m|date:'n' }}" aria-label="{% translate 'Previous' %}">{% icon "chevron-left" %}</a>
+  <h2 class="cap" style="margin:0">{{ month|date:"F Y" }}</h2>
+  <a class="btn ghost" href="?y={{ next_m|date:'Y' }}&m={{ next_m|date:'n' }}" aria-label="{% translate 'Next' %}">{% icon "chevron-right" %}</a>
 </div>
 <div class="legend">{% for c in churches %}<span><span class="dot" style="background:{{ c.color }}"></span>{{ c }}</span>{% endfor %}
+  {% for c in other_calendars %}<span class="muted"><span class="dot square" style="background:{{ c.color }}"></span>{{ c }}</span>{% endfor %}
   {% if not public %}<span class="muted">┆ {% translate "dashed = waiting for approval" %} · <span style="color:var(--bad)">●</span> {% translate "day full" %}</span>{% endif %}</div>
 <table class="cal">
   <tr>{% for d in weeks.0 %}<th>{{ d.date|date:"D" }}</th>{% endfor %}</tr>
   {% for week in weeks %}<tr>
     {% for day in week %}
     <td class="{% if not day.in_month %}out{% endif %}{% if day.date == today %} today{% endif %}{% if day.events|length >= max_per_day and not public %} full{% endif %}">
-      <div class="num">{{ day.date|date:"j" }}</div>
+      <div class="num">{% if user.can_create_events and not public and day.date >= today %}<a href="{% url 'events:create' %}?date={{ day.date|date:'Y-m-d' }}" title="{% translate 'Add an event' %}">{{ day.date|date:"j" }}</a>{% else %}{{ day.date|date:"j" }}{% endif %}</div>
       {% for e in day.events %}
         {% if public %}<a class="ev" style="border-color:{{ e.church.color }}" href="{% url 'events:public_event' e.pk %}" title="{{ e.title }} — {{ e.church }}">{{ e.start_time|time:"g:i" }} {{ e.title }}</a>
         {% elif user.sees_all_churches or e.church_id == user.church_id %}<a class="ev{% if e.status != 'approved' %} pending{% endif %}" style="border-color:{{ e.church.color }}" href="{% url 'events:detail' e.pk %}" title="{{ e.title }} — {{ e.church }} — {{ e.get_status_display }}">{{ e.start_time|time:"g:i" }} {{ e.title }}</a>
         {% elif e.status == 'approved' %}<a class="ev" style="border-color:{{ e.church.color }}" href="{% url 'events:public_event' e.pk %}" title="{{ e.title }} — {{ e.church }}">{{ e.start_time|time:"g:i" }} {{ e.title }}</a>
         {% else %}<span class="ev pending" style="border-color:{{ e.church.color }}" title="{{ e.church }} — {{ e.get_status_display }}">{{ e.church }}</span>{% endif %}
       {% endfor %}
+      {% for x in day.others %}<span class="ev other" style="border-color:{{ x.calendar.color }}" title="{{ x.title }} — {{ x.calendar }}{% if x.location %} — {{ x.location }}{% endif %}">{% if x.start_time %}{{ x.start_time|time:"g:i" }} {% endif %}{{ x.title }}</span>{% endfor %}
     </td>
     {% endfor %}
   </tr>{% endfor %}
 </table>
 <div class="cal-list">
-  {% for week in weeks %}{% for day in week %}{% if day.in_month and day.events %}
-    <div class="card" style="padding:.7rem">
-      <strong style="text-transform:capitalize">{{ day.date|date:"l j" }}</strong>{% if day.events|length >= max_per_day and not public %} <span class="badge b-declined">{% translate "Full" %}</span>{% endif %}
-      {% for e in day.events %}<div class="small" style="margin-top:.3rem"><span class="dot" style="background:{{ e.church.color }}"></span>{{ e.start_time|time:"g:i A" }} —
+  {% for week in weeks %}{% for day in week %}{% if day.in_month %}{% if day.events or day.others %}
+    <div class="card agenda{% if day.date == today %} today{% endif %}{% if day.date < today %} past{% endif %}">
+      <strong class="cap">{{ day.date|date:"l j" }}</strong>{% if day.events|length >= max_per_day and not public %} <span class="badge b-declined">{% translate "Full" %}</span>{% endif %}
+      {% for e in day.events %}<div class="agenda-row"><span class="dot" style="background:{{ e.church.color }}"></span><span class="time">{{ e.start_time|time:"g:i A" }}</span><span>
         {% if public or e.status == 'approved' and not user.sees_all_churches and e.church_id != user.church_id %}<a href="{% url 'events:public_event' e.pk %}">{{ e.title }}</a>
         {% elif user.sees_all_churches or e.church_id == user.church_id %}<a href="{% url 'events:detail' e.pk %}">{{ e.title }}</a> {% if e.status != 'approved' %}<span class="badge b-{{ e.status }}">{{ e.get_status_display }}</span>{% endif %}
-        {% else %}<span class="muted">{% translate "Pending" %}</span>{% endif %} ({{ e.church }})</div>{% endfor %}
+        {% else %}<span class="muted">{% translate "Pending" %}</span>{% endif %} <span class="muted">({{ e.church }})</span></span></div>{% endfor %}
+      {% for x in day.others %}<div class="agenda-row muted"><span class="dot square" style="background:{{ x.calendar.color }}"></span><span class="time">{% if x.start_time %}{{ x.start_time|time:"g:i A" }}{% else %}{% translate "all day" %}{% endif %}</span><span>{{ x.title }}</span></div>{% endfor %}
     </div>
-  {% endif %}{% endfor %}{% endfor %}
+  {% endif %}{% endif %}{% endfor %}{% endfor %}
 </div>

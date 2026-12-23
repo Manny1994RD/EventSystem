@@ -22,7 +22,7 @@ class UserForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ["first_name", "last_name", "username", "role", "church", "phone", "email", "language",
-                  "is_app_admin", "is_active"]
+                  "also_designer", "also_media", "also_funds", "is_app_admin", "is_active"]
         labels = {"first_name": _("first name"), "last_name": _("last name"),
                   "username": _("username (to log in)"), "is_active": _("can log in")}
         help_texts = {"username": _("Simple, no spaces. Example: maria.santiago")}

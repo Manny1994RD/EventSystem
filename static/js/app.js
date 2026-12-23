@@ -12,6 +12,11 @@
     var list = data.events.map(function (e) {
       return '<li>' + e.time + ' — ' + escapeHtml(e.title) + ' (' + escapeHtml(e.church) + ')</li>';
     }).join('');
+    if (data.others && data.others.length) {
+      list += data.others.map(function (e) { return '<li class="muted">' + (e.time ? e.time + ' — ' : '') + escapeHtml(e.title) + '</li>'; }).join('');
+    }
+    var exception = document.querySelector('.exception');
+    if (exception) exception.hidden = !data.full;
     var cls = data.full ? 'error' : (data.count ? 'warning' : 'success');
     var head = data.full ? t.full : (data.count ? t.some.replace('{n}', data.count).replace('{limit}', data.limit) : t.free);
     box.innerHTML = '<div class="msg ' + cls + '"><strong>' + head + '</strong>' + (list ? '<ul>' + list + '</ul>' : '') + '</div>';
@@ -37,16 +42,106 @@ document.addEventListener('submit', function (e) {
   if (msg && !window.confirm(msg)) e.preventDefault();
 });
 
-// Show the "what help do you need" box only when the checkbox is ticked.
+// Boxes that only matter for one answer: <div data-when="needs_media"> or data-when="flyer_plan=design".
 (function () {
-  var cb = document.getElementById('id_needs_support');
-  var notes = document.getElementById('id_support_notes');
-  if (!cb || !notes) return;
-  var wrap = notes.closest('.field');
-  function sync() { wrap.style.display = cb.checked ? '' : 'none'; }
-  cb.addEventListener('change', sync);
+  var boxes = document.querySelectorAll('[data-when]');
+  function sync() {
+    boxes.forEach(function (box) {
+      var rule = box.dataset.when.split('=');
+      var picked = document.querySelector('[name="' + rule[0] + '"]:checked');
+      box.hidden = !picked || (rule.length > 1 && picked.value !== rule[1]);
+    });
+  }
+  if (!boxes.length) return;
+  document.addEventListener('change', sync);
   sync();
 })();
+
+// "Add another date" for events that repeat: a week after the last date, ready to change.
+(function () {
+  var btn = document.querySelector('[data-add-date]');
+  if (!btn) return;
+  var box = document.querySelector('#extra-dates .dates');
+  btn.addEventListener('click', function () {
+    var all = [document.getElementById('id_date')].concat([].slice.call(box.querySelectorAll('input')));
+    var last = all.map(function (i) { return i.value; }).filter(Boolean).sort().pop();
+    var input = document.createElement('input');
+    input.type = 'date';
+    input.name = 'extra_dates';
+    input.setAttribute('aria-label', btn.textContent.trim());
+    if (last) {
+      var d = new Date(last + 'T12:00:00');
+      d.setDate(d.getDate() + 7);
+      input.value = d.toISOString().slice(0, 10);
+    }
+    box.appendChild(input);
+    input.focus();
+  });
+})();
+
+// The new-event form, one step at a time. Without JavaScript it is simply one long form.
+(function () {
+  var form = document.querySelector('form[data-wizard]');
+  if (!form) return;
+  var steps = [].slice.call(form.querySelectorAll('.step'));
+  var bar = document.createElement('ol');
+  bar.className = 'wizard-bar';
+  steps.forEach(function (s, i) {
+    var li = document.createElement('li');
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = s.dataset.title;
+    b.addEventListener('click', function () { if (i <= now || ready(now)) show(i); });
+    li.appendChild(b);
+    bar.appendChild(li);
+    var nav = document.createElement('div');
+    nav.className = 'wizard-nav';
+    if (i > 0) nav.appendChild(button(form.dataset.back, 'btn ghost', function () { show(i - 1); }));
+    if (i < steps.length - 1) nav.appendChild(button(form.dataset.next, 'btn big', function () { if (ready(i)) show(i + 1); }));
+    s.appendChild(nav);
+  });
+  form.insertBefore(bar, steps[0]);
+  var now = 0;
+
+  function button(text, cls, fn) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = cls; b.textContent = text;
+    b.addEventListener('click', fn);
+    return b;
+  }
+  // Point at the first thing missing in this step.
+  function ready(i) {
+    var fields = [].slice.call(steps[i].querySelectorAll('input, select, textarea'));
+    return fields.every(function (f) { return f.closest('[hidden]') || f.reportValidity(); });
+  }
+  function show(i) {
+    now = i;
+    steps.forEach(function (s, n) { s.hidden = n !== i; });
+    [].forEach.call(bar.children, function (li, n) {
+      li.className = n === i ? 'now' : n < i ? 'done' : '';
+    });
+    bar.scrollIntoView({ block: 'nearest' });
+  }
+  // Enter goes to the next step instead of sending the event by accident.
+  form.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file])')) {
+      e.preventDefault();
+      if (now < steps.length - 1 && ready(now)) show(now + 1);
+    }
+  });
+  // The last buttons check every step, and open the one with something missing.
+  form.addEventListener('submit', function (e) {
+    for (var i = 0; i < steps.length; i++) {
+      var bad = [].slice.call(steps[i].querySelectorAll('input, select, textarea')).some(function (f) {
+        return !f.closest('[data-when][hidden]') && !f.checkValidity();
+      });
+      if (bad) { e.preventDefault(); show(i); ready(i); return; }
+    }
+  });
+  var wrong = steps.findIndex(function (s) { return s.querySelector('.error'); });
+  show(wrong >= 0 ? wrong : Number(form.dataset.start || 0));
+})();
+
 
 // Upcoming-events slideshow: arrows, dots, auto-advance (pauses while someone is touching it).
 (function () {

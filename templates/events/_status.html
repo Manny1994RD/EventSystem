@@ -1,6 +1,7 @@
-{% load i18n %}<span class="badge b-{{ e.status }}">{{ e.get_status_display }}</span>
-<span class="badge b-{{ e.flyer_status }}">{{ e.get_flyer_status_display }}</span>
-{% if e.flyer_alert == "overdue" %}<span class="badge b-overdue">{% icon "alert" %}{% translate "Flyer late" %}</span>{% elif e.flyer_alert == "due" %}<span class="badge b-due">{% translate "Flyer due" %}</span>{% endif %}
+{% load i18n %}{% if e.is_ready and not e.is_past %}<span class="badge b-approved">{% icon "check" %}{% translate "Ready" %}</span>
+{% else %}<span class="badge b-{{ e.status }}">{{ e.get_status_display }}</span>
+{% if e.status == "submitted" or e.status == "approved" or e.status == "changes" %}{% if e.flyer_plan != "none" and not e.is_past %}<span class="badge b-{{ e.flyer_status }}">{{ e.get_flyer_status_display }}</span>{% endif %}{% endif %}{% endif %}
+{% if e.flyer_alert == "overdue" %}<span class="badge b-overdue">{% icon "alert" %}{% translate "Flyer late" %}</span>{% endif %}
 {% if e.is_late %}<span class="badge b-changes">{% translate "Sent late" %}</span>{% endif %}
 {% if e.exception_requested and e.status == "submitted" %}<span class="badge b-changes">{% translate "Asks for exception" %}</span>{% endif %}
 {% if e.limit_override %}<span class="badge b-submitted">{% translate "Approved exception" %}</span>{% endif %}

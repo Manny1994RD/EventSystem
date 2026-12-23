@@ -34,6 +34,7 @@ class EventType(models.Model):
         _("uses the full report (like Bible socials)"), default=False,
         help_text=_("Adds members who supported, fruits and Bible studies to the post-event report."),
     )
+    icon = models.CharField(_("icon"), max_length=20, default="calendar")
     is_active = models.BooleanField(_("active"), default=True)
 
     class Meta:
@@ -44,14 +45,23 @@ class EventType(models.Model):
         return self.name_en if get_language() == "en" else self.name_es
 
 
+class Cycle(models.TextChoices):
+    MONTH = "month", _("Every month")
+    QUARTER = "quarter", _("Every quarter (3 months)")
+    YEAR = "year", _("Every year")
+
+
 class SiteSettings(models.Model):
     """One row of settings the admins can change without touching code."""
 
+    submission_cycle = models.CharField(
+        _("churches send their events"), max_length=8, choices=Cycle.choices, default=Cycle.QUARTER,
+    )
     max_events_per_day = models.PositiveSmallIntegerField(_("maximum events per day (whole region)"), default=2)
     flyer_target_days = models.PositiveSmallIntegerField(_("flyer due (days before event)"), default=14)
     flyer_final_days = models.PositiveSmallIntegerField(_("flyer final deadline (days before event)"), default=7)
     submission_days_before_quarter = models.PositiveSmallIntegerField(
-        _("quarter submissions due (days before quarter starts)"), default=14
+        _("events are due (days before the period starts)"), default=14
     )
     auto_approve_designer_flyers = models.BooleanField(
         _("approve the designer's fixed flyer automatically"), default=False,
@@ -72,6 +82,11 @@ class SiteSettings(models.Model):
                                           help_text=_("Quarter deadline and flyer deadline reminders."))
     email_notifications = models.BooleanField(_("also email every notification"), default=False,
                                               help_text=_("Approvals, changes, flyers… (only to people with an email)."))
+    # Sent to a church automatically when its approved event asks for funds.
+    funds_form = models.FileField(_("sponsorship form (patrocinio)"), upload_to="forms/", blank=True)
+    # Which list of starting event types this install already has (see setup_initial).
+    catalog_version = models.PositiveSmallIntegerField(default=0, editable=False)
+
     # Look: name, logo and main color shown in the app, on the public calendar and on phones' home screens.
     app_name = models.CharField(_("app name"), max_length=60, blank=True,
                                 help_text=_("For example: Eventos Región Norte. Leave empty for “Church Events”."))
@@ -190,6 +205,19 @@ class FlyerStatus(models.TextChoices):
     APPROVED = "approved", _("Flyer approved")
 
 
+class FlyerPlan(models.TextChoices):
+    OWN = "own", _("We have it, or will upload it")
+    DESIGN = "design", _("Please make it for us")
+    NONE = "none", _("Not needed")
+
+
+class MediaService(models.TextChoices):
+    PHOTO = "photo", _("Photos")
+    VIDEO = "video", _("Video")
+    LIVE = "live", _("Live stream")
+    SOUND = "sound", _("Sound and projector")
+
+
 class Event(models.Model):
     church = models.ForeignKey(Church, verbose_name=_("church"), on_delete=models.PROTECT, related_name="events")
     quarter = models.ForeignKey(Quarter, on_delete=models.PROTECT, related_name="events")
@@ -199,12 +227,24 @@ class Event(models.Model):
     start_time = models.TimeField(_("starts at"))
     end_time = models.TimeField(_("ends at"), null=True, blank=True)
     location = models.CharField(_("place / address"), max_length=255)
-    description = models.TextField(_("description"))
+    description = models.TextField(_("description"), blank=True)
     contact_name = models.CharField(_("contact person"), max_length=100)
     contact_phone = models.CharField(_("contact phone"), max_length=30)
     needs_support = models.BooleanField(_("we need help from other churches"), default=False)
     support_notes = models.CharField(_("what help do you need?"), max_length=255, blank=True)
     expected_attendance = models.PositiveIntegerField(_("expected attendance"), null=True, blank=True)
+
+    # What the event needs. The teams are told automatically once the event is approved.
+    flyer_plan = models.CharField(_("flyer or invitation"), max_length=8, choices=FlyerPlan.choices,
+                                  default=FlyerPlan.OWN)
+    flyer_request = models.TextField(_("what should it say or look like?"), blank=True)
+    needs_funds = models.BooleanField(_("we need funds (patrocinio)"), default=False)
+    funds_amount = models.DecimalField(_("about how much? (RD$)"), max_digits=10, decimal_places=2,
+                                       null=True, blank=True)
+    funds_notes = models.CharField(_("what is it for?"), max_length=255, blank=True)
+    needs_media = models.BooleanField(_("we need the media team"), default=False)
+    media_services = models.JSONField(_("what do you need from them?"), default=list, blank=True)
+    media_notes = models.CharField(_("anything they should know?"), max_length=255, blank=True)
 
     status = models.CharField(max_length=12, choices=EventStatus.choices, default=EventStatus.DRAFT)
     flyer_status = models.CharField(max_length=12, choices=FlyerStatus.choices, default=FlyerStatus.NONE)
@@ -239,8 +279,22 @@ class Event(models.Model):
         super().save(*args, **kwargs)
 
     @property
+    def flyer_ok(self):
+        return self.flyer_plan == FlyerPlan.NONE or self.flyer_status == FlyerStatus.APPROVED
+
+    @property
     def is_ready(self):
-        return self.status == EventStatus.APPROVED and self.flyer_status == FlyerStatus.APPROVED
+        return (self.status == EventStatus.APPROVED and self.flyer_ok
+                and not any(r.is_open for r in self.team_requests.all()))
+
+    @property
+    def is_past(self):
+        return self.date < timezone.localdate()
+
+    @property
+    def media_labels(self):
+        labels = dict(MediaService.choices)
+        return [labels[s] for s in self.media_services if s in labels]
 
     @property
     def flyer_due_date(self):
@@ -253,7 +307,8 @@ class Event(models.Model):
     @property
     def flyer_alert(self):
         """None, 'due' (past the target date) or 'overdue' (past the final deadline), while no flyer is approved."""
-        if self.flyer_status == FlyerStatus.APPROVED or self.status in (EventStatus.CANCELLED, EventStatus.DECLINED):
+        if (self.flyer_plan != FlyerPlan.OWN or self.flyer_status == FlyerStatus.APPROVED
+                or self.status in (EventStatus.CANCELLED, EventStatus.DECLINED) or self.is_past):
             return None
         today = timezone.localdate()
         if today > self.flyer_final_date:
@@ -418,3 +473,109 @@ class ReportPhoto(models.Model):
 
     class Meta:
         ordering = ["uploaded_at"]
+
+
+def team_file_path(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()
+    return f"funds/{instance.event_id}/{uuid.uuid4().hex}{ext}"
+
+
+class TeamRequest(models.Model):
+    """Something an approved event asked of a team: the media team, or the person in charge of funds."""
+
+    class Kind(models.TextChoices):
+        MEDIA = "media", _("Media team")
+        FUNDS = "funds", _("Funds (patrocinio)")
+
+    class Status(models.TextChoices):
+        WAITING = "waiting", _("Waiting for the team")
+        FORM_SENT = "form_sent", _("Form ready to fill in")
+        FORM_BACK = "form_back", _("Form sent back, waiting for an answer")
+        CONFIRMED = "confirmed", _("Confirmed")
+        DECLINED = "declined", _("Not possible")
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="team_requests")
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.WAITING)
+    note = models.TextField(blank=True)
+    handled_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    form_file = models.FileField(upload_to=team_file_path, blank=True)
+    form_link = models.URLField(blank=True)
+    completed_file = models.FileField(upload_to=team_file_path, blank=True)
+    amount_approved = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["kind"]
+        unique_together = [("event", "kind")]
+
+    @property
+    def is_open(self):
+        return self.status not in (self.Status.CONFIRMED, self.Status.DECLINED)
+
+    @property
+    def assigned(self):
+        return [r.user for r in self.replies.all() if r.assigned]
+
+
+class MediaReply(models.Model):
+    """One media team member saying whether they can go, and whether they were picked."""
+
+    request = models.ForeignKey(TeamRequest, on_delete=models.CASCADE, related_name="replies")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="media_replies")
+    available = models.BooleanField(null=True)
+    assigned = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["user__first_name"]
+        unique_together = [("request", "user")]
+
+
+class EventTemplate(models.Model):
+    """A saved event to start from. church=None means every church can use it."""
+
+    church = models.ForeignKey(Church, null=True, blank=True, on_delete=models.CASCADE, related_name="templates")
+    name = models.CharField(_("template name"), max_length=150)
+    data = models.JSONField(default=dict)
+    source_event = models.ForeignKey(Event, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class ExternalCalendar(models.Model):
+    """Another calendar (Google, Apple, Outlook…) whose events are shown next to ours."""
+
+    name = models.CharField(_("name"), max_length=80)
+    url = models.CharField(_("calendar link (iCal)"), max_length=500)
+    color = models.CharField(_("calendar color"), max_length=7, default="#64748b")
+    show_public = models.BooleanField(_("also show on the public calendar"), default=False)
+    is_active = models.BooleanField(_("active"), default=True)
+    synced_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class ExternalEvent(models.Model):
+    """One day of one event read from an ExternalCalendar. Replaced on every sync."""
+
+    calendar = models.ForeignKey(ExternalCalendar, on_delete=models.CASCADE, related_name="events")
+    title = models.CharField(max_length=255)
+    location = models.CharField(max_length=255, blank=True)
+    date = models.DateField(db_index=True)
+    start_time = models.TimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["date", "start_time"]
