@@ -520,7 +520,7 @@ input[type=color] { padding: 4px; cursor: pointer; }
 @media (min-width: 1150px) { .tabs .inner > :first-child { margin-left: -1.1rem; } }
 
 @media (max-width: 700px) {
-  .card .row > .btn, .card.row > .btn { flex: 1 1 auto; }
+  .card .row > .btn:not([aria-label]), .card.row > .btn:not([aria-label]) { flex: 1 1 auto; }
   .card .row > .btn.big { flex-basis: 100%; }
   .wizard-nav .btn.big { max-width: none; }
   .page-head > .row { width: 100%; }
