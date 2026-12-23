@@ -223,7 +223,15 @@ Under the month calendar (both the public calendar and the leaders' calendar) th
 - The Regional Rep and the Overseer can add events themselves.
 - Two-way calendar sync, tested with Church Board.
 
-## 19. Later (not now)
+## 19. Faster and customizable (round 10)
+
+- Bible socials are approved automatically (free day, no funds). Big events and events asking for funds are for the Overseer.
+- Approve many events on one page; reminders when something waits too long.
+- Each event type is a recipe: usual needs, own questions, results, who approves. Templates can be made and edited. Days can be blocked.
+- Phone notifications on Android and iPhone, with the ntfy app as a second way.
+- Invite links, so people choose their own password.
+
+## 20. Later (not now)
 
 1. WhatsApp group messages (automatic posts to the region's group).
 2. QR code for the public calendar.

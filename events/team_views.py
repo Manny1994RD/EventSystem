@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from . import extcal, ical, services
-from .forms import ExternalCalendarForm, FundsDecideForm, FundsReturnForm, FundsSendForm
+from .forms import ExternalCalendarForm, FundsDecideForm, FundsReturnForm, FundsSendForm, TemplateForm
 from .models import EventTemplate, ExternalCalendar, SiteSettings, TeamRequest
 from .views import get_event_for, manager_required
 
@@ -168,6 +168,23 @@ def templates(request):
         raise PermissionDenied
     rows = [(t, services.can_change_template(request.user, t)) for t in services.templates_for(request.user)]
     return render(request, "events/templates.html", {"rows": rows})
+
+
+@login_required
+def template_edit(request, pk=None):
+    """Make a template from scratch, or change one."""
+    user = request.user
+    template = get_object_or_404(EventTemplate, pk=pk) if pk else None
+    allowed = services.can_change_template(user, template) if template else user.can_create_events
+    if not allowed or not (user.is_reviewer or user.is_church_user):
+        raise PermissionDenied
+    form = TemplateForm(request.POST or None, user=user, template=template)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, _("Template saved."))
+        return redirect("events:templates")
+    return render(request, "events/template_form.html", {
+        "form": form, "template": template, "types": sorted(form.fields["event_type"].queryset, key=str)})
 
 
 # --- other calendars --------------------------------------------------------

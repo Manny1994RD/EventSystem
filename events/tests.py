@@ -11,8 +11,8 @@ from accounts.models import Role, User
 
 from . import services
 from .models import (
-    ChangeRequest, Church, Event, EventReport, EventStatus, EventTemplate, EventType, ExternalCalendar, FlyerStatus,
-    Notification, SiteSettings,
+    RESULT_FIELDS, BlockedDate, ChangeRequest, Church, Event, EventReport, EventStatus, EventTemplate, EventType, ExternalCalendar, FlyerStatus,
+    Notification, PushDevice, Question, SiteSettings,
 )
 
 MEDIA = tempfile.mkdtemp()
@@ -389,7 +389,7 @@ class PostEventReportTests(Base):
         return self.client.post(reverse("events:report_edit", args=[e.pk]), data)
 
     def test_church_submits_report_with_photos_and_reviewers_are_notified(self):
-        self.type.full_report = True
+        self.type.result_fields = [name for name, _label in RESULT_FIELDS]
         self.type.save()
         e = self.past_event()
         self.client.force_login(self.rep)
@@ -513,22 +513,6 @@ class CalendarSlideshowTests(Base):
         self.assertContains(resp, reverse("events:flyer_file", args=[f.pk]))
         self.client.force_login(self.rep_moca)
         self.assertEqual(self.client.get(reverse("events:calendar")).status_code, 200)
-
-
-class EventTypeToggleTests(Base):
-    def test_admin_toggles_full_report(self):
-        self.client.force_login(self.regional)
-        self.client.post(reverse("events:type_toggle_report", args=[self.type.pk]))
-        self.type.refresh_from_db()
-        self.assertTrue(self.type.full_report)
-        self.client.post(reverse("events:type_toggle_report", args=[self.type.pk]))
-        self.type.refresh_from_db()
-        self.assertFalse(self.type.full_report)
-
-    def test_church_user_cannot_toggle(self):
-        self.client.force_login(self.rep)
-        resp = self.client.post(reverse("events:type_toggle_report", args=[self.type.pk]))
-        self.assertEqual(resp.status_code, 403)
 
 
 class HardeningTests(Base):
@@ -749,7 +733,7 @@ class TeamRequestTests(Base):
         e = self.needy(flyer_plan="design", flyer_request="Blue, with the choir")
         self.assertEqual(e.flyer_status, FlyerStatus.NONE)
         self.assertFalse(self.got(self.designer, "make the flyer"))
-        services.review_event(e, self.regional, "approve")
+        services.review_event(e, self.overseer, "approve")
         self.assertEqual(e.flyer_status, FlyerStatus.DESIGNER)
         self.assertTrue(self.got(self.designer, "make the flyer"))
         self.client.force_login(self.designer)
@@ -762,13 +746,13 @@ class TeamRequestTests(Base):
 
     def test_no_flyer_needed_is_ready_on_approval(self):
         e = self.needy(flyer_plan="none")
-        services.review_event(e, self.regional, "approve")
+        services.review_event(e, self.overseer, "approve")
         self.assertTrue(e.is_ready)
         self.assertIsNone(e.flyer_alert)
 
     def test_media_team_answers_and_is_picked(self):
         e = self.needy(needs_media=True, media_services=["photo", "live"], flyer_plan="none")
-        services.review_event(e, self.regional, "approve")
+        services.review_event(e, self.overseer, "approve")
         self.assertTrue(self.got(self.media1, "needs the media team"))
         self.assertFalse(Event.objects.get(pk=e.pk).is_ready)
         self.client.force_login(self.media1)
@@ -791,7 +775,7 @@ class TeamRequestTests(Base):
 
     def test_funds_form_goes_back_and_forth(self):
         e = self.needy(needs_funds=True, funds_notes="Food", funds_amount=5000, flyer_plan="none")
-        services.review_event(e, self.regional, "approve")
+        services.review_event(e, self.overseer, "approve")
         self.client.force_login(self.funds)
         self.client.post(reverse("events:funds_send", args=[e.pk]),
                          {"form_file": SimpleUploadedFile("patrocinio.pdf", b"%PDF-1.4 x")})
@@ -815,13 +799,13 @@ class TeamRequestTests(Base):
         site = SiteSettings.load()
         site.funds_form.save("base.pdf", SimpleUploadedFile("base.pdf", b"%PDF-1.4"))
         e = self.needy(needs_funds=True, funds_notes="Food")
-        services.review_event(e, self.regional, "approve")
+        services.review_event(e, self.overseer, "approve")
         self.assertEqual(e.team_requests.get(kind="funds").status, "form_sent")
         self.assertTrue(self.got(self.rep, "Fill in the sponsorship form"))
 
     def test_other_people_cannot_use_team_actions_or_files(self):
         e = self.needy(needs_funds=True, funds_notes="Food", needs_media=True, media_services=["photo"])
-        services.review_event(e, self.regional, "approve")
+        services.review_event(e, self.overseer, "approve")
         self.client.force_login(self.rep)
         for name, data in (("funds_decide", {"decision": "approve"}), ("media_reply", {"answer": "yes"}),
                            ("media_assign", {"member": [self.media1.pk]})):
@@ -833,14 +817,14 @@ class TeamRequestTests(Base):
 
     def test_dangerous_documents_are_refused(self):
         e = self.needy(needs_funds=True, funds_notes="Food")
-        services.review_event(e, self.regional, "approve")
+        services.review_event(e, self.overseer, "approve")
         self.client.force_login(self.funds)
         self.client.post(reverse("events:funds_send", args=[e.pk]), {"form_file": SimpleUploadedFile("x.html", b"<script>")})
         self.assertEqual(e.team_requests.get(kind="funds").status, "waiting")
 
     def test_teams_hear_about_a_new_date_and_a_cancellation(self):
         e = self.needy(needs_media=True, media_services=["photo"])
-        services.review_event(e, self.regional, "approve")
+        services.review_event(e, self.overseer, "approve")
         services.media_assign(e.team_requests.get(), self.media2, [self.media1.pk])
         old = {"date": e.date, "start_time": e.start_time, "location": e.location}
         e.date += datetime.timedelta(days=2)
@@ -852,8 +836,8 @@ class TeamRequestTests(Base):
     def test_with_nobody_in_a_team_its_tasks_go_to_the_reviewers(self):
         User.objects.filter(role__in=[Role.MEDIA, Role.FUNDS]).delete()
         e = self.needy(needs_funds=True, funds_notes="Food")
-        services.review_event(e, self.regional, "approve")
-        self.assertTrue(self.got(self.overseer, "asks for funds"))
+        services.review_event(e, self.overseer, "approve")
+        self.assertTrue(self.got(self.regional, "asks for funds"))
         self.client.force_login(self.overseer)
         self.assertContains(self.client.get(reverse("events:home")), f"/events/{e.pk}/#funds")
 
@@ -861,7 +845,7 @@ class TeamRequestTests(Base):
         e = self.needy(needs_support=True, support_notes="Five drivers")
         self.client.force_login(self.rep_moca)
         self.assertNotContains(self.client.get(reverse("events:home")), "Five drivers")
-        services.review_event(e, self.regional, "approve")
+        services.review_event(e, self.overseer, "approve")
         self.assertContains(self.client.get(reverse("events:home")), "Five drivers")
         note = Notification.objects.get(user=self.rep_moca)
         self.assertContains(self.client.get(reverse("events:notification_open", args=[note.pk]), follow=True), "Five drivers")
@@ -874,7 +858,7 @@ class TeamRequestTests(Base):
         e = self.needy(needs_media=True, media_services=["photo"])
         self.client.force_login(self.rep_moca)
         self.assertEqual(self.client.get(reverse("events:detail", args=[e.pk])).status_code, 403)  # not approved yet
-        services.review_event(e, self.regional, "approve")
+        services.review_event(e, self.overseer, "approve")
         self.assertContains(self.client.get(reverse("events:home")), f"/events/{e.pk}/#media")
         self.assertEqual(self.client.get(reverse("events:detail", args=[e.pk])).status_code, 200)
 
@@ -1101,14 +1085,339 @@ class UpgradeTests(TestCase):
         from django.core.management import call_command
 
         SiteSettings.clear_cache()
-        EventType.objects.create(name_es="Seminario", name_en="Seminar", full_report=False)
+        EventType.objects.create(name_es="Seminario", name_en="Seminar", result_fields=["cost"])
+        for name in ("Bible social", "Blood donation"):  # the old version had these
+            EventType.objects.create(name_es=name, name_en=name)
         quiet = {"stdout": open("/dev/null", "w")}
         call_command("setup_initial", **quiet)
         self.assertEqual(EventType.objects.filter(name_en="Seminar").count(), 1)
-        self.assertFalse(EventType.objects.get(name_en="Seminar").full_report)
+        self.assertEqual(EventType.objects.get(name_en="Seminar").result_fields, ["cost"])
+        self.assertTrue(EventType.objects.get(name_en="Bible social").auto_approve)
+        self.assertEqual(EventType.objects.get(name_en="Blood donation").questions.count(), 1)
         n = EventType.objects.count()
         self.assertGreater(n, 12)
         EventType.objects.filter(name_en="Sports").update(name_en="Games")
         SiteSettings.clear_cache()
         call_command("setup_initial", **quiet)
         self.assertEqual(EventType.objects.count(), n)
+
+
+class ApprovalRuleTests(Base):
+    """Routine events approve themselves; big ones and the ones asking for money are for the Overseer."""
+
+    def test_routine_event_on_a_free_day_is_approved_right_away(self):
+        self.type.auto_approve = True
+        self.type.save()
+        e = self.event(self.santiago, self.rep, submit=True)
+        self.assertEqual(e.status, EventStatus.APPROVED)
+        self.assertTrue(Notification.objects.filter(user=self.overseer, text_en__contains="automatically").exists())
+
+    def test_routine_event_still_waits_when_the_day_is_full_or_it_needs_funds(self):
+        self.type.auto_approve = True
+        self.type.save()
+        e = self.event(self.santiago, self.rep)
+        e.needs_funds, e.funds_notes = True, "Food"
+        services.submit_event(e, self.rep)
+        self.assertEqual(e.status, EventStatus.SUBMITTED)
+        self.event(self.vega, self.leader_vega, submit=True)
+        late = self.event(self.moca, self.rep_moca)
+        with self.assertRaises(services.DayFull):
+            services.submit_event(late, self.rep_moca)
+        services.submit_event(late, self.rep_moca, "Only day")
+        self.assertEqual(late.status, EventStatus.SUBMITTED)
+
+    def test_event_sent_back_is_not_approved_by_itself_the_second_time(self):
+        self.type.auto_approve = True
+        self.type.save()
+        e = self.event(self.santiago, self.rep, submit=True)
+        services.review_event(e, self.regional, "changes", "Wrong place")
+        services.submit_event(e, self.rep)
+        self.assertEqual(e.status, EventStatus.SUBMITTED)
+
+    def test_only_the_overseer_approves_big_events_and_funds(self):
+        self.type.needs_overseer = True
+        self.type.save()
+        e = self.event(self.santiago, self.rep, submit=True)
+        self.assertFalse(Notification.objects.filter(user=self.regional).exists())
+        self.client.force_login(self.regional)
+        self.client.post(reverse("events:review", args=[e.pk]), {"decision": "approve"})
+        self.client.post(reverse("events:approve_many"), {"event": [e.pk]})
+        e.refresh_from_db()
+        self.assertEqual(e.status, EventStatus.SUBMITTED)
+        self.assertNotContains(self.client.get(reverse("events:detail", args=[e.pk])), 'value="approve"')
+        own = self.event(self.moca, self.regional, submit=True)  # not even their own
+        self.assertEqual(own.status, EventStatus.SUBMITTED)
+        self.client.force_login(self.overseer)
+        self.client.post(reverse("events:review", args=[e.pk]), {"decision": "approve"})
+        e.refresh_from_db()
+        self.assertEqual(e.status, EventStatus.APPROVED)
+
+    def test_without_an_overseer_the_regional_rep_can_approve(self):
+        self.overseer.is_active = False
+        self.overseer.save()
+        self.type.needs_overseer = True
+        self.type.save()
+        e = self.event(self.santiago, self.rep, submit=True)
+        services.review_event(e, self.regional, "approve")
+        self.assertEqual(e.status, EventStatus.APPROVED)
+
+    def test_adding_funds_to_an_approved_event_sends_it_to_the_overseer(self):
+        e = self.event(self.santiago, self.rep, submit=True)
+        services.review_event(e, self.regional, "approve")
+        old = {"date": e.date, "start_time": e.start_time, "location": e.location, "needs_overseer": False}
+        e.needs_funds = True
+        services.reviewer_update(e, self.regional, old)
+        self.assertEqual(e.status, EventStatus.SUBMITTED)
+
+    def test_approve_many_at_once(self):
+        a = self.event(self.santiago, self.rep, submit=True)
+        b = self.event(self.vega, self.leader_vega, submit=True)
+        other = self.event(self.moca, self.rep_moca, self.day + datetime.timedelta(days=1), submit=True)
+        self.client.force_login(self.regional)
+        page = self.client.get(reverse("events:approve_many"))
+        self.assertContains(page, a.title)
+        self.client.post(reverse("events:approve_many"), {"event": [a.pk, b.pk]})
+        self.assertEqual(set(Event.objects.filter(status=EventStatus.APPROVED)), {a, b})
+        other.refresh_from_db()
+        self.assertEqual(other.status, EventStatus.SUBMITTED)
+        self.client.force_login(self.rep)
+        self.assertEqual(self.client.post(reverse("events:approve_many"), {"event": [other.pk]}).status_code, 403)
+
+    def test_blocked_days(self):
+        BlockedDate.objects.create(first=self.day - datetime.timedelta(days=1), last=self.day, reason="Regional meeting")
+        e = self.event(self.santiago, self.rep)
+        with self.assertRaises(services.DayFull):
+            services.submit_event(e, self.rep)
+        self.client.force_login(self.rep)
+        data = self.client.get(reverse("events:day_check"), {"date": self.day.isoformat()}).json()
+        self.assertTrue(data["full"])
+        self.assertEqual(data["blocked"], "Regional meeting")
+        page = self.client.get(reverse("events:calendar"), {"y": self.day.year, "m": self.day.month})
+        self.assertContains(page, "Regional meeting")
+        public = self.client.get(reverse("events:public_calendar"), {"y": self.day.year, "m": self.day.month})
+        self.assertNotContains(public, "Regional meeting")
+
+
+class CustomizationTests(Base):
+    def form(self, **extra):
+        return {"title": "Drive", "event_type": self.type.pk, "date": self.day.isoformat(), "start_time": "09:00",
+                "location": "Here", "contact_name": "c", "contact_phone": "1", "save": "1", **extra}
+
+    def test_every_settings_page_opens_for_admins_only(self):
+        q = Question.objects.create(event_type=self.type, text_es="a", text_en="b")
+        pages = [reverse(f"events:{n}") for n in ("settings", "rules", "churches", "dates", "types", "type_new",
+                                                  "blocked_new", "media_new", "calendars", "church_new")]
+        pages += [reverse("events:type_edit", args=[self.type.pk]), reverse("events:question_new", args=[self.type.pk]),
+                  reverse("events:question_edit", args=[self.type.pk, q.pk])]
+        for user, code in ((self.regional, 200), (self.rep, 403)):
+            self.client.force_login(user)
+            for page in pages:
+                self.assertEqual(self.client.get(page).status_code, code, page)
+
+    def test_admin_edits_the_recipe_and_adds_a_question(self):
+        self.client.force_login(self.regional)
+        resp = self.client.post(reverse("events:type_edit", args=[self.type.pk]), {
+            "name_es": "Donación", "name_en": "Blood drive", "icon": "drop", "is_active": "on", "usual_minutes": 240,
+            "usual_flyer": "design", "flyer_required": "on", "usual_media": ["photo"], "result_fields": ["cost"]})
+        self.assertRedirects(resp, reverse("events:types"))
+        self.type.refresh_from_db()
+        self.assertEqual((self.type.usual_minutes, self.type.usual_media, self.type.result_fields), (240, ["photo"], ["cost"]))
+        self.client.post(reverse("events:question_new", args=[self.type.pk]), {
+            "text_es": "¿Cuántos?", "text_en": "How many?", "kind": "number", "moment": "after", "is_active": "on"})
+        self.assertEqual(self.type.questions.get().text_en, "How many?")
+
+    def test_questions_when_adding_an_event(self):
+        q = Question.objects.create(event_type=self.type, text_es="¿Banda?", text_en="Which band?", kind="text",
+                                    moment="before", required=True)
+        other = EventType.objects.create(name_es="Otro", name_en="Other")
+        Question.objects.create(event_type=other, text_es="x", text_en="x", moment="before", required=True)
+        self.client.force_login(self.rep)
+        self.assertEqual(self.client.post(reverse("events:create"), self.form()).status_code, 200)
+        self.assertFalse(Event.objects.exists())
+        self.client.post(reverse("events:create"), self.form(**{q.field_name: "Los Hermanos"}))
+        e = Event.objects.get()
+        self.assertEqual(e.answers, {str(q.pk): "Los Hermanos"})
+        self.assertContains(self.client.get(reverse("events:detail", args=[e.pk])), "Los Hermanos")
+
+    def test_questions_after_the_event_add_up_in_results_and_downloads(self):
+        q = Question.objects.create(event_type=self.type, text_es="Donantes", text_en="Donors")
+        self.type.result_fields = ["cost"]
+        self.type.save()
+        e = self.event(self.santiago, self.rep, submit=True)
+        services.review_event(e, self.regional, "approve")
+        Event.objects.filter(pk=e.pk).update(date=timezone.localdate() - datetime.timedelta(days=1))
+        self.client.force_login(self.rep)
+        url = reverse("events:report_edit", args=[e.pk])
+        self.assertNotContains(self.client.get(url), 'name="fruits"')
+        self.client.post(url, {"members_attended": 5, "cost": "10", "fragrance": "", q.field_name: "37", "submit": "1"})
+        self.assertEqual(e.report.answers, {str(q.pk): 37})
+        self.client.force_login(self.regional)
+        on = {"on": (timezone.localdate() - datetime.timedelta(days=1)).isoformat()}
+        self.assertContains(self.client.get(reverse("events:results"), on), "37")
+        for name in ("report_excel", "report_pdf"):
+            self.assertEqual(self.client.get(reverse(f"events:{name}"), on).status_code, 200)
+
+    def test_flyer_can_be_required(self):
+        self.type.flyer_required = True
+        self.type.save()
+        self.client.force_login(self.rep)
+        self.client.post(reverse("events:create"), self.form(flyer_plan="none"))
+        self.assertFalse(Event.objects.exists())
+
+    def test_template_from_scratch_and_editing_it(self):
+        self.client.force_login(self.rep)
+        data = {"name": "Mexican night", "event_type": self.type.pk, "title": "Mexican night", "start_time": "18:00",
+                "flyer_plan": "design", "flyer_request": "Green", "needs_media": "on", "media_services": ["photo"]}
+        self.assertRedirects(self.client.post(reverse("events:template_new"), data), reverse("events:templates"))
+        t = EventTemplate.objects.get()
+        self.assertEqual(t.church, self.santiago)
+        page = self.client.get(reverse("events:create"), {"template": t.pk})
+        self.assertContains(page, "Green")
+        self.assertContains(page, "18:00")
+        edit = reverse("events:template_edit", args=[t.pk])
+        self.assertContains(self.client.get(edit), "Mexican night")
+        self.client.post(edit, {**data, "name": "Taco night"})
+        t.refresh_from_db()
+        self.assertEqual(t.name, "Taco night")
+        self.client.force_login(self.rep_moca)
+        self.assertEqual(self.client.post(edit, data).status_code, 403)
+        self.client.force_login(self.regional)
+        self.client.post(reverse("events:template_new"), {**data, "shared": "on"})
+        self.assertTrue(EventTemplate.objects.filter(church=None).exists())
+
+
+class PhoneTests(Base):
+    GOOD = "https://fcm.googleapis.com/fcm/send/abc"
+
+    def keys(self):
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+        from .push import _b64
+
+        self.private, self.secret = ec.generate_private_key(ec.SECP256R1()), b"0123456789abcdef"
+        public = self.private.public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+        return {"p256dh": _b64(public), "auth": _b64(self.secret)}
+
+    def subscribe(self, endpoint):
+        return self.client.post(reverse("events:phone_subscribe"), {"endpoint": endpoint, "keys": self.keys()},
+                                content_type="application/json")
+
+    def test_only_real_phone_services_are_accepted(self):
+        self.client.force_login(self.rep)
+        for bad in ("http://fcm.googleapis.com/x", "https://localhost/x", "https://10.0.0.1/x", "https://evil.com/x",
+                    "https://fcm.googleapis.com.evil.com/x", "https://fcm.googleapis.com:8000/x", 5):
+            self.assertEqual(self.subscribe(bad).status_code, 400, bad)
+        self.assertEqual(self.subscribe(self.GOOD).status_code, 200)
+        self.assertEqual(self.subscribe("https://web.push.apple.com/x").status_code, 200)
+
+    def test_phone_gets_an_encrypted_message_it_can_read(self):
+        import json
+        from unittest import mock
+
+        import http_ece
+
+        self.client.force_login(self.overseer)
+        self.subscribe(self.GOOD)
+        e = self.event(self.santiago, self.rep)
+        with mock.patch("pywebpush.requests.post") as post:
+            post.return_value.status_code = 201
+            with self.captureOnCommitCallbacks(execute=True):
+                services.submit_event(e, self.rep)
+        self.assertEqual(post.call_count, 1)
+        self.assertNotIn(e.title.encode(), post.call_args.kwargs["data"])
+        plain = http_ece.decrypt(post.call_args.kwargs["data"], private_key=self.private, auth_secret=self.secret)
+        message = json.loads(plain)
+        self.assertIn(e.title, message["body"])
+        self.assertEqual(message["url"], reverse("events:open", args=[e.pk]))
+
+    def test_sending_several_events_rings_once(self):
+        from unittest import mock
+
+        self.overseer.ntfy_topic = "secret"
+        self.overseer.save()
+        self.client.force_login(self.rep)
+        form = {"title": "Drive", "event_type": self.type.pk, "date": self.day.isoformat(), "start_time": "09:00",
+                "location": "Here", "contact_name": "c", "contact_phone": "1", "send": "1",
+                "extra_dates": [(self.day + datetime.timedelta(days=7)).isoformat()]}
+        with mock.patch("requests.post") as post, self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("events:create"), form)
+        self.assertEqual(Event.objects.filter(status=EventStatus.SUBMITTED).count(), 2)
+        self.assertLessEqual(post.call_count, 2)
+
+    def test_a_dead_phone_is_forgotten_and_errors_never_break_the_app(self):
+        from unittest import mock
+
+        from . import push
+
+        self.client.force_login(self.rep)
+        self.subscribe(self.GOOD)
+        with mock.patch("pywebpush.requests.post", side_effect=OSError("no internet")):
+            self.assertEqual(push.deliver(self.rep, "x", "/"), 0)
+        self.assertTrue(PushDevice.objects.exists())
+        with mock.patch("pywebpush.requests.post") as post:
+            post.return_value.status_code = 410
+            self.assertEqual(push.deliver(self.rep, "x", "/"), 0)
+        self.assertFalse(PushDevice.objects.exists())
+
+    def test_logging_out_stops_notifications_on_that_phone(self):
+        self.client.force_login(self.rep)
+        self.subscribe(self.GOOD)
+        self.client.post(reverse("logout"))
+        self.assertFalse(PushDevice.objects.exists())
+
+    def test_ntfy_channel_is_secret_and_can_be_turned_off(self):
+        self.client.force_login(self.rep)
+        self.client.post(reverse("events:phone_ntfy"))
+        self.rep.refresh_from_db()
+        self.assertGreater(len(self.rep.ntfy_topic), 30)
+        self.assertContains(self.client.get(reverse("events:phone")), self.rep.ntfy_topic)
+        self.client.post(reverse("events:phone_ntfy"), {"off": "1"})
+        self.rep.refresh_from_db()
+        self.assertEqual(self.rep.ntfy_topic, "")
+
+    def test_nudges_once_every_few_days(self):
+        from django.core.management import call_command
+
+        quiet = {"stdout": open("/dev/null", "w")}
+        e = self.event(self.santiago, self.rep, submit=True)
+        nudged = lambda: Notification.objects.filter(user=self.overseer, text_en__contains="has been waiting").count()
+        call_command("send_reminders", **quiet)
+        self.assertEqual(nudged(), 0)
+        Event.objects.filter(pk=e.pk).update(submitted_at=timezone.now() - datetime.timedelta(days=4))
+        call_command("send_reminders", **quiet)
+        call_command("send_reminders", **quiet)
+        self.assertEqual(nudged(), 1)
+
+
+class InviteTests(Base):
+    def link(self, user):
+        self.client.force_login(self.regional)
+        page = self.client.get(reverse("user_invite", args=[user.pk]))
+        self.client.logout()
+        return page.context["link"].split("://", 1)[1].split("/", 1)[1]
+
+    def test_new_person_picks_a_password_and_is_in(self):
+        self.client.force_login(self.regional)
+        resp = self.client.post(reverse("user_new"), {
+            "first_name": "Ana", "username": "ana", "role": Role.CHURCH_REP, "church": self.moca.pk, "language": "en",
+            "is_active": "on"})
+        ana = User.objects.get(username="ana")
+        self.assertRedirects(resp, reverse("user_invite", args=[ana.pk]))
+        self.assertFalse(ana.has_usable_password())
+        path = "/" + self.link(ana)
+        page = self.client.get(path, follow=True)
+        self.assertContains(page, "Welcome, Ana")
+        new = {"new_password1": "blue-river-42", "new_password2": "blue-river-42"}
+        self.assertRedirects(self.client.post(page.redirect_chain[-1][0], new), reverse("events:phone"))
+        self.client.logout()
+        self.assertFalse(self.client.get(path).status_code == 302)  # works only once
+        self.assertTrue(self.client.login(username="ana", password="blue-river-42"))
+
+    def test_turned_off_people_and_church_users_cannot_use_links(self):
+        path = "/" + self.link(self.rep_moca)
+        self.rep_moca.is_active = False
+        self.rep_moca.save()
+        self.assertNotEqual(self.client.get(path).status_code, 302)
+        self.client.force_login(self.rep)
+        self.assertEqual(self.client.get(reverse("user_invite", args=[self.overseer.pk])).status_code, 403)

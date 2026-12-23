@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a class="inline-icon" href="{% url 'events:settings' %}">{% icon "chevron-left" %}{% translate "Settings" %}</a></p>
+<h1>{% translate "Deadlines and blocked days" %}</h1>
+<div class="card">
+  <div class="row spread"><h2 class="card-title" style="margin:0">{% translate "Blocked days" %}</h2><a class="btn" href="{% url 'events:blocked_new' %}">{% icon "plus" %}{% translate "Block days" %}</a></div>
+  <p class="small muted">{% translate "For feasts, regional meetings or holidays. Churches can't use these days unless they ask for an exception." %}</p>
+  {% for b in blocked %}<div class="row spread type-row"><span><strong>{{ b.reason }}</strong><br><span class="small muted">{{ b.first|date:"j M Y" }}{% if b.last != b.first %} – {{ b.last|date:"j M Y" }}{% endif %}</span></span>
+    <span class="row"><a class="btn ghost" href="{% url 'events:blocked_edit' b.pk %}" aria-label="{% translate 'Edit' %}">{% icon "edit" %}</a>
+    <form method="post" action="{% url 'events:blocked_delete' b.pk %}">{% csrf_token %}<button class="btn ghost" data-confirm="{% translate 'Open these days again?' %}" aria-label="{% translate 'Delete' %}">{% icon "trash" %}</button></form></span></div>
+  {% empty %}<p class="muted">{% translate "None." %}</p>{% endfor %}
+</div>
+<div class="card">
+  <h2 class="card-title">{% translate "Quarter deadlines" %}</h2>
+  {% if site.submission_cycle != 'quarter' %}<p class="small muted">{% translate "Only used when churches send their events every quarter." %}</p>{% endif %}
+  {% for q in quarters %}<div class="row spread type-row"><span>{{ q.label }}</span><a href="{% url 'events:quarter_edit' q.pk %}">{{ q.submission_deadline|date:"j M Y" }}</a></div>{% endfor %}
+</div>
+{% endblock %}

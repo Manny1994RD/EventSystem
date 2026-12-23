@@ -1,47 +1,31 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
 <h1>{% translate "Settings" %}</h1>
-<a class="card row spread link-card" href="{% url 'users' %}">
-  <span><strong>{% icon "users" %}{% translate "Users" %}</strong><br><span class="small muted">{% translate "Who can log in, and what each person does." %}</span></span>{% icon "chevron-right" %}</a>
-<a class="card row spread link-card" href="{% url 'events:calendars' %}">
-  <span><strong>{% icon "calendar" %}{% translate "Connected calendars" %}</strong><br><span class="small muted">{% translate "Church Board, Google Calendar and others." %}</span></span>
-  {% if calendars %}<span class="badge b-approved">{{ calendars|length }}</span>{% endif %}{% icon "chevron-right" %}</a>
-<a class="card row spread" href="{% url 'events:look_settings' %}" style="text-decoration:none;color:inherit">
-  <span class="row" style="flex-wrap:nowrap">{% if brand_logo %}<img src="{{ brand_logo }}" alt="" width="40" height="40" style="border-radius:10px;object-fit:contain;background:#fff">{% else %}<span class="dot" style="width:40px;height:40px;border-radius:10px;background:{{ brand_color }}"></span>{% endif %}
-    <span><strong>{% translate "Look" %}</strong><br><span class="small muted">{% translate "App name, logo and main color." %}</span></span></span>
-  {% icon "chevron-right" %}
-</a>
-<a class="card row spread" href="{% url 'events:email_settings' %}" style="text-decoration:none;color:inherit">
-  <span><strong>{% icon "mail" %}{% translate "Email reminders" %}</strong><br><span class="small muted">{% translate "Send deadline reminders and notifications by email." %}</span></span>
-  {% if site.email_ready %}<span class="badge b-approved">{% translate "On" %}</span>{% else %}<span class="badge b-none">{% translate "Off" %}</span>{% endif %}
-</a>
-<form method="post" enctype="multipart/form-data" class="card" id="rules">{% csrf_token %}
-  <h2 style="margin-top:0">{% translate "Rules" %}</h2>
-  <div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
-  <button class="btn">{% translate "Save" %}</button>
-</form>
-<div class="grid">
-  <div class="card">
-    <div class="row spread"><h2 style="margin:0">{% translate "Churches" %}</h2><a class="btn ghost" href="{% url 'events:church_new' %}">{% icon "plus" %}{% translate "Add" %}</a></div>
-    <ul>{% for c in churches %}<li><span class="dot" style="background:{{ c.color }}"></span><a href="{% url 'events:church_edit' c.pk %}">{{ c }}</a> <span class="small muted">· {{ c.n_users }} {% translate "users" %}</span>{% if not c.is_active %} <span class="badge b-none">{% translate "inactive" %}</span>{% endif %}</li>{% endfor %}</ul>
-  </div>
-  <div class="card">
-    <h2 style="margin-top:0">{% translate "Quarter deadlines" %}</h2>
-    {% if site.submission_cycle != 'quarter' %}<p class="small muted">{% translate "Only used when churches send their events every quarter." %}</p>{% endif %}
-    <ul>{% for q in quarters %}<li>{{ q.label }}: <a href="{% url 'events:quarter_edit' q.pk %}">{{ q.submission_deadline|date:"j M Y" }}</a></li>{% endfor %}</ul>
-  </div>
+<h2>{% translate "Events" %}</h2>
+<div class="link-grid">
+<a class="card row spread link-card" href="{% url 'events:types' %}"><span class="task-icon">{% icon "star" %}</span>
+  <span class="task-text"><strong>{% translate "Event types" %}</strong><span class="small muted">{% translate "What each kind of event needs, asks and reports, and who approves it." %}</span></span>{% if counts.types %}<span class="count">{{ counts.types }}</span>{% endif %}{% icon "chevron-right" %}</a>
+<a class="card row spread link-card" href="{% url 'events:templates' %}"><span class="task-icon">{% icon "copy" %}</span>
+  <span class="task-text"><strong>{% translate "Templates" %}</strong><span class="small muted">{% translate "Events you repeat, already filled in." %}</span></span>{% if counts.templates %}<span class="count">{{ counts.templates }}</span>{% endif %}{% icon "chevron-right" %}</a>
+<a class="card row spread link-card" href="{% url 'events:dates' %}"><span class="task-icon">{% icon "calendar" %}</span>
+  <span class="task-text"><strong>{% translate "Deadlines and blocked days" %}</strong><span class="small muted">{% translate "When events are due, and days nobody can use." %}</span></span>{% if counts.blocked %}<span class="count">{{ counts.blocked }}</span>{% endif %}{% icon "chevron-right" %}</a>
+<a class="card row spread link-card" href="{% url 'events:rules' %}"><span class="task-icon">{% icon "sliders" %}</span>
+  <span class="task-text"><strong>{% translate "Rules" %}</strong><span class="small muted">{% translate "How often churches send events, events per day, flyers and reminders." %}</span></span>{% icon "chevron-right" %}</a>
 </div>
-  <div class="card">
-    <div class="row spread" id="types"><h2 style="margin:0">{% translate "Event types" %}</h2><a class="btn ghost" href="{% url 'events:type_new' %}">{% icon "plus" %}{% translate "Add" %}</a></div>
-    <p class="small muted">{% translate "Turn on “Full report” for events that also report members who supported, fruits and Bible studies." %}</p>
-    <div class="type-grid">{% for t in types %}
-    <div class="row spread type-row">
-      <span>{% icon t.icon %}<a href="{% url 'events:type_edit' t.pk %}">{{ t.name_es }} / {{ t.name_en }}</a>{% if not t.is_active %} <span class="badge b-none">{% translate "inactive" %}</span>{% endif %}</span>
-      <form method="post" action="{% url 'events:type_toggle_report' t.pk %}">{% csrf_token %}
-        <button class="switch{% if t.full_report %} on{% endif %}" aria-pressed="{{ t.full_report|yesno:'true,false' }}">
-          <span class="knob"></span>{% translate "Full report" %}</button>
-      </form>
-    </div>
-    {% endfor %}</div>
-  </div>
+<h2>{% translate "People" %}</h2>
+<div class="link-grid">
+<a class="card row spread link-card" href="{% url 'users' %}"><span class="task-icon">{% icon "users" %}</span>
+  <span class="task-text"><strong>{% translate "Users" %}</strong><span class="small muted">{% translate "Who can log in, and what each person does." %}</span></span>{% if counts.users %}<span class="count">{{ counts.users }}</span>{% endif %}{% icon "chevron-right" %}</a>
+<a class="card row spread link-card" href="{% url 'events:churches' %}"><span class="task-icon">{% icon "church" %}</span>
+  <span class="task-text"><strong>{% translate "Churches" %}</strong><span class="small muted">{% translate "Names and colors." %}</span></span>{% if counts.churches %}<span class="count">{{ counts.churches }}</span>{% endif %}{% icon "chevron-right" %}</a>
+</div>
+<h2>{% translate "The app" %}</h2>
+<div class="link-grid">
+<a class="card row spread link-card" href="{% url 'events:calendars' %}"><span class="task-icon">{% icon "link" %}</span>
+  <span class="task-text"><strong>{% translate "Connected calendars" %}</strong><span class="small muted">{% translate "Church Board, Google Calendar and others." %}</span></span>{% if counts.calendars %}<span class="count">{{ counts.calendars }}</span>{% endif %}{% icon "chevron-right" %}</a>
+<a class="card row spread link-card" href="{% url 'events:look_settings' %}"><span class="task-icon">{% icon "brush" %}</span>
+  <span class="task-text"><strong>{% translate "Look" %}</strong><span class="small muted">{% translate "App name, logo and main color." %}</span></span>{% icon "chevron-right" %}</a>
+<a class="card row spread link-card" href="{% url 'events:email_settings' %}"><span class="task-icon">{% icon "mail" %}</span>
+  <span class="task-text"><strong>{% translate "Email reminders" %}</strong><span class="small muted">{% translate "Send deadline reminders and notifications by email." %}</span></span>{% if site.email_ready %}<span class="badge b-approved">{% translate "On" %}</span>{% else %}<span class="badge b-none">{% translate "Off" %}</span>{% endif %}{% icon "chevron-right" %}</a>
+</div>
 {% endblock %}

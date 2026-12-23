@@ -3,7 +3,7 @@ import os
 from django.core.management.base import BaseCommand
 
 from accounts.models import Role, User
-from events.models import Church, EventType, SiteSettings
+from events.models import RESULT_FIELDS, Church, EventType, Question, SiteSettings
 
 CHURCHES = [
     ("Santiago", "#2563eb"),
@@ -40,7 +40,7 @@ MORE_EVENT_TYPES = [
     ("Siembra de árboles", "Tree planting", "sprout", False),
     ("Recaudación de fondos", "Fundraiser", "money", False),
 ]
-CATALOG_VERSION = 2
+CATALOG_VERSION = 3
 
 
 class Command(BaseCommand):
@@ -61,8 +61,17 @@ class Command(BaseCommand):
                     if existing.icon == "calendar" and icon != "calendar":
                         existing.icon = icon
                         existing.save(update_fields=["icon"])
-                elif fresh or (es, en, icon, full) in MORE_EVENT_TYPES:
-                    EventType.objects.create(name_es=es, name_en=en, icon=icon, full_report=full)
+                elif fresh or (site.catalog_version < 2 and (es, en, icon, full) in MORE_EVENT_TYPES):
+                    kind = EventType(name_es=es, name_en=en, icon=icon)
+                    if full:
+                        kind.result_fields = [name for name, _label in RESULT_FIELDS]
+                    kind.save()
+            # Version 3: Bible socials don't wait for anybody, and blood drives say how many people donated.
+            EventType.objects.filter(name_en__iexact="Bible social").update(auto_approve=True)
+            blood = EventType.objects.filter(name_en__iexact="Blood donation").first()
+            if blood and not blood.questions.exists():
+                Question.objects.create(event_type=blood, text_es="¿Cuántas personas donaron sangre?",
+                                        text_en="How many people donated blood?")
             site.catalog_version = CATALOG_VERSION
             site.save(update_fields=["catalog_version"])
             self.stdout.write("Event types are up to date.")

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a class="inline-icon" href="{% url 'users' %}">{% icon "chevron-left" %}{% translate "Users" %}</a></p>
+<h1>{% blocktranslate with name=target %}Link for {{ name }}{% endblocktranslate %}</h1>
+<div class="card">
+  <p style="margin-top:0">{% translate "Send it to this person only. They open it, choose their password and they're in. It works once, and for one week." %}</p>
+  <div class="stack">
+    <a class="btn ok big block" href="https://wa.me/?text={{ text|urlencode:'' }}" target="_blank" rel="noopener">{% icon "message" %}{% translate "Send by WhatsApp" %}</a>
+    <button type="button" class="btn ghost block" data-copy="{{ link }}" data-copied="{% translate 'Copied' %}">{% icon "copy" %}{% translate "Copy the link" %}</button>
+  </div>
+  <p class="small muted">{% translate "Username" %}: <strong>{{ target.username }}</strong></p>
+</div>
+<a class="btn ghost" href="{% url 'user_new' %}">{% icon "plus" %}{% translate "Add another person" %}</a>
+{% endblock %}

@@ -18,7 +18,7 @@
     var exception = document.querySelector('.exception');
     if (exception) exception.hidden = !data.full;
     var cls = data.full ? 'error' : (data.count ? 'warning' : 'success');
-    var head = data.full ? t.full : (data.count ? t.some.replace('{n}', data.count).replace('{limit}', data.limit) : t.free);
+    var head = data.blocked ? t.blocked + " " + escapeHtml(data.blocked) : data.full ? t.full : (data.count ? t.some.replace('{n}', data.count).replace('{limit}', data.limit) : t.free);
     box.innerHTML = '<div class="msg ' + cls + '"><strong>' + head + '</strong>' + (list ? '<ul>' + list + '</ul>' : '') + '</div>';
   }
   function escapeHtml(s) {
@@ -41,6 +41,35 @@ document.addEventListener('submit', function (e) {
   var msg = (btn && btn.dataset.confirm) || e.target.dataset.confirm;
   if (msg && !window.confirm(msg)) e.preventDefault();
 });
+
+// Picking a kind of event fills in what it usually needs, without touching what the person already changed.
+(function () {
+  var data = document.getElementById('recipes');
+  if (!data) return;
+  var recipes = JSON.parse(data.textContent), touched = {};
+  var all = function (name) { return [].slice.call(document.querySelectorAll('[name="' + name + '"]')); };
+  document.addEventListener('change', function (e) {
+    if (e.isTrusted && e.target.name) touched[e.target.name] = true;
+    if (e.target.name === 'event_type') { needs(recipes[e.target.value]); ending(); }
+    if (e.target.name === 'start_time') ending();
+  });
+  function needs(r) {
+    if (!r) return;
+    if (!touched.flyer_plan) all('flyer_plan').forEach(function (i) { i.checked = i.value === r.flyer; });
+    if (!touched.needs_media && !touched.media_services) {
+      all('needs_media')[0].checked = r.media.length > 0;
+      all('media_services').forEach(function (i) { i.checked = r.media.indexOf(i.value) >= 0; });
+    }
+    if (!touched.needs_funds) all('needs_funds')[0].checked = r.funds;
+  }
+  function ending() {
+    var picked = document.querySelector('[name="event_type"]:checked');
+    var r = picked && recipes[picked.value], start = all('start_time')[0].value, end = all('end_time')[0];
+    if (!r || !r.minutes || !start || touched.end_time) return;
+    var m = Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5)) + r.minutes;
+    if (m < 24 * 60) end.value = ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2);
+  }
+})();
 
 // Boxes that only matter for one answer: <div data-when="needs_media"> or data-when="flyer_plan=design".
 (function () {
@@ -211,3 +240,70 @@ document.addEventListener('click', function (e) {
     window.prompt('', text);
   }
 });
+
+// How many events are ticked on the "approve events" page.
+(function () {
+  var form = document.querySelector('[data-approve]');
+  if (!form) return;
+  var button = form.querySelector('.sticky-bar .btn'), out = form.querySelector('[data-count]');
+  function count() {
+    var n = form.querySelectorAll('[name=event]:checked').length;
+    out.textContent = '(' + n + ')';
+    button.disabled = !n;
+  }
+  form.addEventListener('change', count);
+  count();
+})();
+
+// Cards a person can hide for good on this phone.
+document.querySelectorAll('[data-dismiss]').forEach(function (card) {
+  var key = 'hide-' + card.dataset.dismiss;
+  try { if (localStorage.getItem(key)) card.hidden = true; } catch (e) { /* private window */ }
+  card.querySelector('button').addEventListener('click', function () {
+    card.hidden = true;
+    try { localStorage.setItem(key, '1'); } catch (e) { /* private window */ }
+  });
+});
+
+// Turning on the phone's notifications.
+(function () {
+  var box = document.getElementById('push');
+  if (!box) return;
+  var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+  var iphone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var able = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+
+  function show(state) {
+    box.querySelectorAll('[data-state]').forEach(function (d) { d.hidden = d.dataset.state !== state; });
+  }
+  function key() {
+    var raw = atob(box.dataset.key.replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, function (c) { return c.charCodeAt(0); });
+  }
+  function save(sub) {
+    return fetch(box.dataset.on, { method: 'POST', credentials: 'same-origin', body: JSON.stringify(sub),
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf } }).then(function (r) { if (!r.ok) throw r; });
+  }
+  if (!able) { show(iphone ? 'iphone' : 'none'); return; }
+  if (Notification.permission === 'denied') { show('blocked'); return; }
+  navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function () { return navigator.serviceWorker.ready; })
+    .then(function (reg) { return reg.pushManager.getSubscription(); })
+    .then(function (sub) { if (sub) return save(sub).then(function () { show('on'); }); }).catch(function () {});
+
+  box.querySelector('[data-push-on]').addEventListener('click', function () {
+    Notification.requestPermission().then(function (answer) {
+      if (answer !== 'granted') { show(answer === 'denied' ? 'blocked' : 'ask'); return; }
+      return navigator.serviceWorker.ready.then(function (reg) {
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key() });
+      }).then(save).then(function () { show('on'); });
+    }).catch(function () { show('failed'); });
+  });
+  box.querySelector('[data-push-off]').addEventListener('click', function () {
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      if (!sub) return;
+      var body = new URLSearchParams({ endpoint: sub.endpoint });
+      return fetch(box.dataset.off, { method: 'POST', credentials: 'same-origin', body: body, headers: { 'X-CSRFToken': csrf } })
+        .then(function () { return sub.unsubscribe(); });
+    }).then(function () { show('ask'); });
+  });
+})();

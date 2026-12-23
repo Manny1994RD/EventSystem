@@ -1,0 +1,4 @@
+{% for type_id, field, required in form.question_boxes %}<div data-when="event_type={{ type_id }}">
+  <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}{% if required %} *{% endif %}</label>{{ field }}
+    {% for e in field.errors %}<div class="error">{{ e }}</div>{% endfor %}</div></div>
+{% endfor %}

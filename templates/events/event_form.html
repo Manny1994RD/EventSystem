@@ -20,17 +20,10 @@
   <section class="card step" data-title="{% translate 'What' %}">
     <h2 class="card-title"><span class="num-dot">1</span>{% translate "What is it?" %}</h2>
     {% if form.church %}{% include "_field.html" with field=form.church %}{% endif %}
-    <div class="field">
-      <label>{% translate "Type of event" %} *</label>
-      <div class="tiles">
-        {% with chosen=form.event_type.value|stringformat:"s" %}{% for t in types %}
-        <label class="tile"><input type="radio" name="event_type" value="{{ t.pk }}" required {% if t.pk|stringformat:"s" == chosen %}checked{% endif %}><span>{% icon t.icon "lg" %}{{ t }}</span></label>
-        {% endfor %}{% endwith %}
-      </div>
-      {% for e in form.event_type.errors %}<div class="error">{{ e }}</div>{% endfor %}
-    </div>
+    {% include "events/_type_tiles.html" %}
     {% include "_field.html" with field=form.title %}
     {% include "_field.html" with field=form.description %}
+    {% include "events/_questions.html" %}
   </section>
 
   <section class="card step" data-title="{% translate 'When' %}">
@@ -60,32 +53,7 @@
     <h2 class="card-title"><span class="num-dot">3</span>{% translate "What do you need?" %}</h2>
     <p class="small muted">{% translate "Tick only what you need. Each team is told automatically when the event is approved." %}</p>
 
-    <fieldset class="need"><legend>{% icon "image" %}{% translate "Flyer or invitation" %}</legend>
-      {% with plan=form.flyer_plan.value|default:"own" %}{% for value, label in form.fields.flyer_plan.choices %}
-      <label class="choice"><input type="radio" name="flyer_plan" value="{{ value }}" {% if value == plan %}checked{% endif %}> {{ label }}</label>
-      {% endfor %}{% endwith %}
-      <div data-when="flyer_plan=design">{% include "_field.html" with field=form.flyer_request %}</div>
-      {% if creating %}<div data-when="flyer_plan=own">
-        {% if source_flyer %}<label class="choice"><input type="checkbox" name="reuse_flyer" value="1" checked> {% translate "Use the same flyer as last time" %}</label>
-          {% if source_flyer.is_image %}<img src="{% url 'events:flyer_file' source_flyer.pk %}?v=preview" alt="" class="thumb">{% endif %}{% endif %}
-        <div class="field"><label for="id_flyer_file">{% translate "Upload it now (or later, from the event's page)" %}</label>
-          <input type="file" name="flyer_file" id="id_flyer_file" accept="image/*,application/pdf">
-          {% for e in form.flyer_file.errors %}<div class="error">{{ e }}</div>{% endfor %}</div>
-      </div>{% endif %}
-    </fieldset>
-
-    <fieldset class="need"><label class="choice toggle"><input type="checkbox" name="needs_support" id="id_needs_support" {% if form.needs_support.value %}checked{% endif %}> {% icon "handshake" %}{% translate "Help from other churches" %}</label>
-      <div data-when="needs_support">{% include "_field.html" with field=form.support_notes %}</div></fieldset>
-
-    <fieldset class="need"><label class="choice toggle"><input type="checkbox" name="needs_media" {% if form.needs_media.value %}checked{% endif %}> {% icon "camera" %}{% translate "The media team" %}</label>
-      <div data-when="needs_media">
-        <div class="field"><label>{{ form.media_services.label|capfirst }}</label><div class="checks">{% for cb in form.media_services %}<label>{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
-          {% for e in form.media_services.errors %}<div class="error">{{ e }}</div>{% endfor %}</div>
-        {% include "_field.html" with field=form.media_notes %}</div></fieldset>
-
-    <fieldset class="need"><label class="choice toggle"><input type="checkbox" name="needs_funds" {% if form.needs_funds.value %}checked{% endif %}> {% icon "money" %}{% translate "Funds (patrocinio)" %}</label>
-      <div data-when="needs_funds">{% include "_field.html" with field=form.funds_notes %}{% include "_field.html" with field=form.funds_amount %}
-        <p class="small muted">{% translate "Once the event is approved you'll get the form to fill in, right here in the app." %}</p></div></fieldset>
+    {% include "events/_needs.html" %}
   </section>
 
   <section class="card step" data-title="{% translate 'Send' %}">
@@ -113,4 +81,5 @@
   <p><a href="{% if event %}{% url 'events:detail' event.pk %}{% else %}{% url 'events:list' %}{% endif %}">{% translate "Cancel" %}</a></p>
 </form>
 {{ day_check_text|json_script:"day-check-text" }}
+{% if recipes %}{{ recipes|json_script:"recipes" }}{% endif %}
 {% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a class="inline-icon" href="{% url 'events:settings' %}">{% icon "chevron-left" %}{% translate "Settings" %}</a></p>
+<div class="page-head"><h1>{% translate "Event types" %}</h1><a class="btn" href="{% url 'events:type_new' %}">{% icon "plus" %}{% translate "Add" %}</a></div>
+<p class="muted">{% translate "Open one to choose what it usually needs, your own questions, the results you want and who approves it." %}</p>
+<div class="link-grid">{% for t in types %}<a class="card row spread link-card" href="{% url 'events:type_edit' t.pk %}"><span class="task-icon">{% icon t.icon %}</span>
+  <span class="task-text"><strong>{{ t }}</strong><span class="badges">{% if not t.is_active %}<span class="badge b-none">{% translate "inactive" %}</span>{% endif %}{% if t.auto_approve %}<span class="badge b-approved">{% translate "Approved automatically" %}</span>{% endif %}{% if t.needs_overseer %}<span class="badge b-changes">{% translate "Overseer approves" %}</span>{% endif %}{% if t.n_questions %}<span class="badge b-draft">{% blocktranslate count n=t.n_questions %}{{ n }} question{% plural %}{{ n }} questions{% endblocktranslate %}</span>{% endif %}</span></span>{% icon "chevron-right" %}</a>{% endfor %}</div>
+<div class="card">
+  <div class="row spread"><h2 class="card-title" style="margin:0">{% icon "camera" %}{% translate "What the media team can do" %}</h2><a class="btn ghost" href="{% url 'events:media_new' %}">{% icon "plus" %}{% translate "Add" %}</a></div>
+  <div class="chips wrap" style="margin-top:.75rem">{% for m in media %}<a href="{% url 'events:media_edit' m.pk %}">{{ m }}{% if not m.is_active %} <span>{% translate "inactive" %}</span>{% endif %}</a>{% endfor %}</div>
+</div>
+{% endblock %}

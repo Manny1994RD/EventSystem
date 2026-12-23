@@ -1,0 +1,10 @@
+{% load i18n %}
+    <div class="field">
+      <label>{% translate "Type of event" %} *</label>
+      <div class="tiles">
+        {% with chosen=form.event_type.value|stringformat:"s" %}{% for t in types %}
+        <label class="tile"><input type="radio" name="event_type" value="{{ t.pk }}" required {% if t.pk|stringformat:"s" == chosen %}checked{% endif %}><span>{% icon t.icon "lg" %}{{ t }}</span></label>
+        {% endfor %}{% endwith %}
+      </div>
+      {% for e in form.event_type.errors %}<div class="error">{{ e }}</div>{% endfor %}
+    </div>

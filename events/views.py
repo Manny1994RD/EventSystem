@@ -6,7 +6,7 @@ from urllib.parse import quote
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Q
+from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,30 +15,26 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from . import emailing, extcal, ical, periods, services, tasks
+from . import emailing, extcal, ical, periods, push, services, tasks
 from .forms import (
     ChangeRequestForm,
     ChurchForm,
     EmailSettingsForm,
     EventReportForm,
     EventForm,
-    EventTypeForm,
     FlyerUploadForm,
     LookForm,
-    QuarterDeadlineForm,
-    SiteSettingsForm,
 )
 from .models import (
     SLOT_STATUSES,
+    BlockedDate,
     ChangeRequest,
     Church,
     Cycle,
     Event,
     EventReport,
     EventStatus,
-    EventTemplate,
     EventType,
-    ExternalCalendar,
     Flyer,
     FlyerPlan,
     FlyerStatus,
@@ -48,10 +44,6 @@ from .models import (
     SiteSettings,
     TeamRequest,
 )
-
-# Icons an admin can pick for an event type (from templates/_icons.html).
-EVENT_ICONS = ["calendar", "church", "book", "users", "star", "food", "music", "smile", "home", "trophy", "file", "edit",
-               "drop", "heart", "gift", "handshake", "message", "sprout", "trash", "money", "camera", "sparkles"]
 
 
 def reviewer_required(view):
@@ -80,6 +72,10 @@ def get_event_for(user, pk):
 
 
 def show_day_full(request, err):
+    if err.blocked:
+        messages.error(request, _("%(date)s is blocked: %(reason)s.") % {
+            "date": services.fmt_date(err.date), "reason": err.blocked.reason})
+        return
     names = ", ".join(f"{e.title} ({e.church})" for e in err.events)
     messages.error(
         request,
@@ -93,7 +89,9 @@ def show_day_full(request, err):
 @login_required
 def home(request):
     user = request.user
-    ctx = {"groups": tasks.groups_for(user), "next_events": tasks.coming_up(user), "helping": tasks.helping_out(user)}
+    ctx = {"groups": tasks.groups_for(user), "to_approve": tasks.to_approve(user).count() if user.is_reviewer else 0,
+           "phone_off": not (user.ntfy_topic or user.push_devices.exists()),
+           "next_events": tasks.coming_up(user), "helping": tasks.helping_out(user)}
     if user.can_create_events:
         ctx["plan"] = tasks.next_period_card(user)
     return render(request, "events/home.html", ctx)
@@ -194,6 +192,11 @@ def event_create(request):
         "form": form, "creating": True, "source": source, "template": template, "source_flyer": source_flyer,
         "templates": services.templates_for(user), "types": _sorted_types(form.fields["event_type"].queryset),
         "extra_dates": form.data.getlist("extra_dates") if form.is_bound else [],
+        # Picking a type fills in what it usually needs, unless we started from a template.
+        "recipes": {} if source or template else {
+            str(t.pk): {"minutes": t.usual_minutes, "flyer": t.usual_flyer, "media": t.usual_media,
+                        "funds": t.usually_funds, "flyerRequired": t.flyer_required}
+            for t in form.fields["event_type"].queryset},
     })
 
 
@@ -204,21 +207,25 @@ def _sorted_types(types):
 
 def _send_many(request, events, exception_reason=""):
     """Send several events for approval, and say clearly which ones could not be sent."""
-    sent, blocked = 0, []
-    for event in events:
-        try:
-            services.submit_event(event, request.user, exception_reason)
-            sent += 1
-        except services.DayFull:
-            blocked.append(event)
-    if sent and request.user.is_reviewer:
+    sent, approved, blocked = 0, 0, []
+    with push.grouped():
+        for event in events:
+            try:
+                services.submit_event(event, request.user, exception_reason)
+                sent += 1
+                approved += event.status == EventStatus.APPROVED
+            except services.DayFull:
+                blocked.append(event)
+    if sent and approved == sent and not request.user.is_reviewer:
+        messages.success(request, _("Done! It's approved already, because it's a routine event on a free day."))
+    elif sent and approved == sent:
         messages.success(request, _("Added to the calendar. It's approved, because you're the one who approves."))
     elif sent == 1 and not blocked:
         messages.success(request, _("Sent! The Regional Events Rep and the Overseer have been notified."))
     elif sent:
         messages.success(request, _("%(n)s event(s) sent for approval.") % {"n": sent})
     for event in blocked:
-        messages.error(request, _("“%(title)s” was NOT sent: %(date)s is already full. Open it to pick another "
+        messages.error(request, _("“%(title)s” was NOT sent: %(date)s has no room. Open it to pick another "
                                   "date or ask for an exception.") % {"title": event.title,
                                                                      "date": services.fmt_date(event.date)})
 
@@ -229,7 +236,8 @@ def event_edit(request, pk):
     event = get_event_for(user, pk)
     if not services.can_edit(user, event):
         raise PermissionDenied
-    old = {"date": event.date, "start_time": event.start_time, "location": event.location}
+    old = {"date": event.date, "start_time": event.start_time, "location": event.location,
+           "needs_overseer": event.needs_overseer}
     form = EventForm(request.POST or None, instance=event, user=user)
     ctx = {"form": form, "event": event, "types": _sorted_types(form.fields["event_type"].queryset)}
     if request.method == "POST" and form.is_valid():
@@ -264,6 +272,9 @@ def event_detail(request, pk):
         "steps": services.steps(event),
         "can_edit": services.can_edit(user, event),
         "can_submit": services.can_submit(user, event),
+        "can_approve": services.can_approve(user, event),
+        "answers": services.answers_of(event.answers, event.event_type, "before"),
+        "blocked": services.blocked_on(event.date),
         "can_copy": user.can_create_events and (own or user.is_reviewer),
         "can_withdraw": own and event.status == EventStatus.SUBMITTED,
         "can_request_change": own and live and not event.is_past and not event.pending_change,
@@ -290,6 +301,8 @@ def event_detail(request, pk):
             TeamRequest.Status.FORM_SENT, TeamRequest.Status.FORM_BACK)),
         "funds_form": SiteSettings.load().funds_form,
     }
+    if ctx["report"]:
+        ctx["report_answers"] = services.answers_of(ctx["report"].answers, event.event_type, "after")
     return render(request, "events/event_detail.html", ctx)
 
 
@@ -316,7 +329,9 @@ def event_submit(request, pk):
         return redirect("events:detail", pk=event.pk)
     except services.NotAllowed:
         raise PermissionDenied
-    if request.user.is_reviewer:
+    if event.status == EventStatus.APPROVED and not request.user.is_reviewer:
+        messages.success(request, _("Done! It's approved already, because it's a routine event on a free day."))
+    elif event.status == EventStatus.APPROVED:
         messages.success(request, _("Added to the calendar. It's approved, because you're the one who approves."))
     else:
         messages.success(request, _("Sent! The Regional Events Rep and the Overseer have been notified."))
@@ -363,11 +378,52 @@ def event_review(request, pk):
         show_day_full(request, err)
         messages.info(request, _("To approve it anyway, tick “Approve as an exception” and press Approve again."))
         return redirect("events:detail", pk=event.pk)
+    except services.OverseerOnly:
+        messages.error(request, _("Only the Overseer can approve this one, because it's a big event or it asks for funds."))
+        return redirect("events:detail", pk=event.pk)
     except services.NotAllowed:
         raise PermissionDenied
     messages.success(request, _("Done. The church has been notified."))
     # Back to the to-do list, so the next thing to approve is right there.
     return redirect("events:home")
+
+
+@reviewer_required
+def approve_many(request):
+    """Everything waiting, one list per church: tick and approve in one go."""
+    user = request.user
+    if request.method == "POST":
+        ids = [i for i in request.POST.getlist("event") if i.isdigit()]
+        done, skipped = 0, []
+        with push.grouped():
+            for event in Event.objects.filter(pk__in=ids, status=EventStatus.SUBMITTED).select_related("event_type"):
+                try:
+                    services.review_event(event, user, "approve")
+                    done += 1
+                    if request.POST.get("flyers") and event.flyer_status == FlyerStatus.PENDING:
+                        services.review_flyer(event, user, approve=True)
+                except (services.DayFull, services.NotAllowed):
+                    skipped.append(event.title)
+        if done:
+            messages.success(request, _("%(n)s event(s) approved. The churches have been notified.") % {"n": done})
+        if skipped:
+            messages.error(request, _("Not approved, open them to see why: %(names)s") % {"names": ", ".join(skipped)})
+        if not done and not skipped:
+            messages.error(request, _("Tick at least one event."))
+        return redirect("events:approve_many" if tasks.to_approve(user).exists() else "events:home")
+    churches = {}
+    for event in tasks.to_approve(user).select_related("church", "event_type", "quarter"):
+        full = services.day_is_full(event.date, exclude=event)
+        row = {
+            "event": event, "blocked": full, "flyer": event.latest_flyer,
+            # Only events with nothing to think about start ticked.
+            "ticked": not (full or event.is_late or event.needs_funds or event.event_type.needs_overseer),
+        }
+        churches.setdefault(event.church, []).append(row)
+    rows = [r for group in churches.values() for r in group]
+    return render(request, "events/approve_many.html", {
+        "churches": sorted(churches.items(), key=lambda c: c[0].name), "total": len(rows),
+        "has_flyers": any(r["event"].flyer_status == FlyerStatus.PENDING for r in rows)})
 
 
 # --- change requests ---------------------------------------------------------
@@ -486,13 +542,15 @@ def _calendar_context(year, month, events, public=False):
         by_day.setdefault(e.date, []).append(e)
     weeks = []
     days = calendar.Calendar(firstweekday=6).monthdatescalendar(year, month)
+    blocks = [] if public else list(BlockedDate.objects.filter(first__lte=days[-1][-1], last__gte=days[0][0]))
     extcal.sync_if_old()
     others = {}
     for x in extcal.events_between(days[0][0], days[-1][-1], public=public):
         others.setdefault(x.date, []).append(x)
     for week in days:
         weeks.append([{"date": d, "in_month": d.month == month, "events": by_day.get(d, []),
-                       "others": others.get(d, [])} for d in week])
+                       "others": others.get(d, []),
+                       "blocked": next((b for b in blocks if b.first <= d <= b.last), None)} for d in week])
     first = datetime.date(year, month, 1)
     prev_m = (first - datetime.timedelta(days=1)).replace(day=1)
     next_m = (first + datetime.timedelta(days=32)).replace(day=1)
@@ -589,7 +647,8 @@ def day_check(request):
         "ok": True,
         "count": len(taken),
         "limit": limit,
-        "full": len(taken) >= limit,
+        "full": services.day_is_full(date, exclude=exclude),
+        "blocked": getattr(services.blocked_on(date), "reason", ""),
         # Other churches' events that aren't approved yet stay private: only the church name shows.
         "events": [{
             "title": e.title if (e.status == EventStatus.APPROVED or services.can_view(request.user, e))
@@ -616,33 +675,21 @@ def notification_open(request, pk):
     note = get_object_or_404(Notification, pk=pk, user=request.user)
     note.is_read = True
     note.save(update_fields=["is_read"])
-    if note.event_id:
-        if services.can_view(request.user, note.event):
-            return redirect("events:detail", pk=note.event_id)
-        if note.event.status == EventStatus.APPROVED:
-            return redirect("events:public_event", pk=note.event_id)
-    return redirect("events:notifications")
+    return open_event(request, note.event_id) if note.event_id else redirect("events:notifications")
+
+
+@login_required
+def open_event(request, pk):
+    """Where a notification leads: the event's page, or its public one for people from other churches."""
+    event = Event.objects.filter(pk=pk).first()
+    if event and services.can_view(request.user, event):
+        return redirect("events:detail", pk=pk)
+    if event and event.status == EventStatus.APPROVED:
+        return redirect("events:public_event", pk=pk)
+    return redirect("events:home")
 
 
 # --- settings (admins) ------------------------------------------------------
-
-@manager_required
-def settings_home(request):
-    site = SiteSettings.load()
-    form = SiteSettingsForm(request.POST or None, request.FILES or None, instance=site)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, _("Settings saved."))
-        return redirect("events:settings")
-    current = Quarter.current()
-    quarters = [current.previous(), current, current.next(), current.next().next()]
-    return render(request, "events/settings.html", {
-        "form": form, "churches": Church.objects.annotate(n_users=Count("users")),
-        "types": EventType.objects.all(), "quarters": quarters, "site": site,
-        "templates": EventTemplate.objects.select_related("church"),
-        "calendars": ExternalCalendar.objects.all(),
-    })
-
 
 @manager_required
 def church_edit(request, pk=None):
@@ -651,42 +698,9 @@ def church_edit(request, pk=None):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, _("Church saved."))
-        return redirect("events:settings")
+        return redirect("events:churches")
     return render(request, "events/simple_form.html", {
-        "form": form, "title": _("Edit church") if church else _("Add a church")})
-
-
-@manager_required
-def event_type_edit(request, pk=None):
-    obj = get_object_or_404(EventType, pk=pk) if pk else None
-    form = EventTypeForm(request.POST or None, instance=obj)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, _("Event type saved."))
-        return redirect("events:settings")
-    return render(request, "events/type_form.html", {
-        "form": form, "icons": EVENT_ICONS, "title": _("Edit event type") if obj else _("Add an event type")})
-
-
-@manager_required
-@require_POST
-def event_type_toggle_report(request, pk):
-    event_type = get_object_or_404(EventType, pk=pk)
-    event_type.full_report = not event_type.full_report
-    event_type.save(update_fields=["full_report"])
-    return redirect(reverse("events:settings") + "#types")
-
-
-@manager_required
-def quarter_edit(request, pk):
-    quarter = get_object_or_404(Quarter, pk=pk)
-    form = QuarterDeadlineForm(request.POST or None, instance=quarter)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, _("Deadline saved."))
-        return redirect("events:settings")
-    return render(request, "events/simple_form.html", {
-        "form": form, "title": _("Submission deadline for %(q)s") % {"q": quarter.label}})
+        "back": "events:churches", "form": form, "title": _("Edit church") if church else _("Add a church")})
 
 
 @manager_required

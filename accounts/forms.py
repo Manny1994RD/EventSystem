@@ -32,8 +32,8 @@ class UserForm(forms.ModelForm):
         self.fields["church"].queryset = Church.objects.filter(is_active=True)
         self.fields["first_name"].required = True
         if self.instance.pk is None:
-            self.fields["password"].required = True
-            self.fields["password"].help_text = _("At least 8 characters. Give it to the person so they can log in.")
+            self.fields["password"].help_text = _(
+                "Leave it empty: next you'll get a link to send by WhatsApp, and the person picks their own password.")
 
     def clean(self):
         data = super().clean()
@@ -50,6 +50,8 @@ class UserForm(forms.ModelForm):
         user = super().save(commit=False)
         if self.cleaned_data.get("password"):
             user.set_password(self.cleaned_data["password"])
+        elif user.pk is None:
+            user.set_unusable_password()
         if commit:
             user.save()
         return user

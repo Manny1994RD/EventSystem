@@ -30,6 +30,8 @@ class User(AbstractUser):
     also_designer = models.BooleanField(_("also makes flyers and invitations"), default=False)
     also_media = models.BooleanField(_("also in the media team"), default=False)
     also_funds = models.BooleanField(_("also in charge of funds (patrocinio)"), default=False)
+    # Secret channel name in the ntfy app; empty while the person doesn't use it.
+    ntfy_topic = models.CharField(max_length=60, blank=True, editable=False)
     is_app_admin = models.BooleanField(
         _("can manage users and settings"), default=False,
         help_text=_("Lets this person add users and churches and change settings."),

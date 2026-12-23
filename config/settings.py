@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 from django.utils.translation import gettext_lazy as _
@@ -159,3 +160,8 @@ LOGIN_LOCKOUT_SECONDS = 15 * 60
 
 BACKUP_DIR = Path(os.environ.get("BACKUP_DIR", DATA_DIR / "backups"))
 MAX_FLYER_PREVIEW_PX = 1400
+
+# Phone notifications go out in a thread, except in tests.
+PUSH_IN_BACKGROUND = "test" not in sys.argv
+# Invite and new-password links work for a week.
+PASSWORD_RESET_TIMEOUT = 7 * 24 * 3600

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a class="inline-icon" href="{% url 'events:settings' %}">{% icon "chevron-left" %}{% translate "Settings" %}</a></p>
+<div class="page-head"><h1>{% translate "Churches" %}</h1><a class="btn" href="{% url 'events:church_new' %}">{% icon "plus" %}{% translate "Add" %}</a></div>
+{% for c in churches %}<a class="card row spread link-card" href="{% url 'events:church_edit' c.pk %}">
+  <span><span class="dot" style="background:{{ c.color }}"></span><strong>{{ c }}</strong> <span class="small muted">· {{ c.n_users }} {% translate "users" %}</span>{% if not c.is_active %} <span class="badge b-none">{% translate "inactive" %}</span>{% endif %}</span>{% icon "chevron-right" %}</a>{% endfor %}
+{% endblock %}

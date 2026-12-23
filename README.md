@@ -14,7 +14,10 @@ A web app for planning each quarter's church events across the region. It works 
 ## How it works
 
 1. **The church adds an event** in four short steps: what, when, needs, send. It can start from a **template**, and one form can add the same event on several dates.
-2. **The Regional Events Rep or the Overseer approves it** (or asks for changes). Events they add themselves are approved right away.
+2. **The Regional Events Rep or the Overseer approves it** (or asks for changes). Several can be approved together on one page.
+   - **Routine events**, such as Bible socials, are approved automatically when the day is free and they don't ask for funds.
+   - **Big events, and any event that asks for funds,** are approved by the Overseer.
+   - Events they add themselves are approved right away, if they could approve them anyway.
 3. **The teams are told automatically**, only for what the event asked for:
    - **Flyer or invitation:** the church uploads it, or asks the Graphic Designer to make it. The Regional Rep or Overseer gives the final OK, or sends it back to the designer with notes.
    - **Media team** (photos, video, live stream, sound): each member answers "I can go" or "I can't", and the team is picked from there.
@@ -24,6 +27,27 @@ A web app for planning each quarter's church events across the region. It works 
 5. **After the event the church fills in the results**, which add up per church and per period.
 
 If nobody has a job yet (for example, no designer), its tasks go to the Regional Rep and the Overseer.
+
+## Make it yours (Settings)
+
+- **Event types:** for each one, choose what it usually needs, how long it lasts, whether it must have a flyer, which results to ask for and who approves it. Add **your own questions** ("How many people donated blood?"); number answers add up in Results.
+- **Templates:** make one from scratch, or save an event you do often.
+- **Deadlines and blocked days:** close days for feasts or regional meetings.
+- **Media team:** edit the list of what it can do.
+
+## Notifications on phones
+
+Each person turns them on in **My account → Notifications on my phone**.
+
+- **Android:** open the app in Chrome, choose **Install app** in its menu, then press **Turn on notifications**.
+- **iPhone (iOS 16.4 or newer):** in Safari, press Share → **Add to Home Screen**, open the app from its icon, then press **Turn on notifications**.
+- **If that doesn't work:** the free **ntfy** app. The page gives each person a secret channel to paste into it. These messages (event name, church and date) pass through ntfy.sh.
+
+The app must be opened with its `https://` address, and the server needs internet. When something waits more than 3 days (you can change it), the right person is reminded.
+
+## Adding people
+
+In **Settings → Users → Add a user**, leave the password empty. You get a link to send by WhatsApp, and the person chooses their own password. The same link helps when somebody forgets it. It works once, for a week.
 
 ## Rules (all can be changed in Settings)
 
@@ -122,7 +146,7 @@ You can also choose to email every notification. People only get emails if their
 - `DATA_PATH` (default `/DATA/AppData/church-events/data`): the database (`db.sqlite3`), the flyers and photos (`media/`) and the secret key.
 - `BACKUP_PATH` (default `/DATA/AppData/church-events/backups`): one backup per day, keeping the last 14. **Point this at a different drive** (for example a USB disk) so a broken disk doesn't take the backups with it.
 
-The `scheduler` container reads the other calendars, makes the backups and sends the daily email reminders. The app also makes a backup by itself before an update changes the database. ZimaOS shows each container's health (the app has a built-in health check), and restarts it if it stops.
+The `scheduler` container reads the other calendars, makes the backups and sends the reminders every morning. The app also makes a backup by itself before an update changes the database. ZimaOS shows each container's health (the app has a built-in health check), and restarts it if it stops.
 
 To restore a backup: stop the app, extract the backup file into `DATA_PATH`, then start the app again.
 

@@ -11,8 +11,8 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import periods
-from .models import Church, Cycle, Event, EventReport, EventStatus, EventType, TeamRequest
+from . import periods, services
+from .models import Church, Cycle, Event, EventReport, EventStatus, EventType, Question, TeamRequest
 
 NUMBERS = ["members_attended", "supporters_attended", "members_supporting", "fruits", "bible_studies", "invites", "cost"]
 
@@ -66,7 +66,7 @@ def results(request):
         "period": period, "spans": Cycle.choices, "rows": rows, "totals": _totals(sent), "sent_count": len(sent),
         "attended": sum(r.total_attendance for r in sent), "missing_count": len(rows) - len(sent),
         "ahead": sum(e.status == EventStatus.APPROVED and e.date > today for e in events),
-        "by_church": by_church, "filters": filters, "query": params.urlencode(),
+        "by_church": by_church, "own_totals": _question_totals(rows), "filters": filters, "query": params.urlencode(),
         "churches": Church.objects.filter(is_active=True) if user.sees_all_churches else None,
         "types": EventType.objects.filter(is_active=True), "region": user.sees_all_churches,
     })
@@ -75,7 +75,7 @@ def results(request):
 def _columns():
     return [_("Date"), _("Time"), _("Church"), _("Event"), _("Type"), _("Place"), _("Contact"), _("Phone"),
             _("Status"), _("Flyer"), _("Late"), _("Exception"), _("Approved / reviewed by"), _("Help needed"),
-            _("Media team"), _("Funds (patrocinio)")]
+            _("Media team"), _("Funds (patrocinio)"), _("More answers")]
 
 
 def _team_text(event, kind, needed):
@@ -101,7 +101,23 @@ def _row(e):
         _("Yes") if e.is_late else "", _("Yes") if e.limit_override else "",
         str(e.reviewed_by or ""), e.support_notes if e.needs_support else "",
         _team_text(e, TeamRequest.Kind.MEDIA, e.needs_media), _team_text(e, TeamRequest.Kind.FUNDS, e.needs_funds),
+        _answers_text(e.answers, e, Question.Moment.BEFORE),
     ]
+
+
+def _answers_text(answers, event, moment):
+    return "\n".join(f"{q}: {a}" for q, a in services.answers_of(answers, event.event_type, moment))
+
+
+def _question_totals(pairs):
+    """[(question, total)] adding up every number an admin's own questions brought in."""
+    totals = {}
+    for _event, report in pairs:
+        for key, value in (report.answers if report else {}).items():
+            if isinstance(value, int) and not isinstance(value, bool):
+                totals[key] = totals.get(key, 0) + value
+    questions = Question.objects.filter(pk__in=totals, kind=Question.Kind.NUMBER)
+    return [(q, totals[str(q.pk)]) for q in questions]
 
 
 def _safe(values):
@@ -129,7 +145,7 @@ def report_excel(request):
         cell.fill = PatternFill("solid", fgColor="1E3A8A")
     for e in events:
         ws.append(_safe(_row(e)))
-    widths = [12, 12, 16, 32, 18, 30, 20, 15, 22, 22, 8, 10, 22, 30, 30, 30]
+    widths = [12, 12, 16, 32, 18, 30, 20, 15, 22, 22, 8, 10, 22, 30, 30, 30, 50]
     for i, w in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
     ws.freeze_panes = "A5"
@@ -198,16 +214,17 @@ def report_pdf(request):
             if e.pk not in reports:
                 continue
             x = reports[e.pk]
-            full = e.event_type.full_report
-            rows.append([day(e), e.church.name, e.title, x.members_attended, x.supporters_attended,
-                         x.members_supporting if full else "", x.fruits if full else "",
-                         x.bible_studies if full else "", x.invites, f"{x.cost:,.2f}", x.fragrance])
+            ask = e.event_type.asks
+            rows.append([day(e), e.church.name, e.title, x.members_attended,
+                         *[getattr(x, n) if ask(n) else "" for n in NUMBERS[1:-1]],
+                         f"{x.cost:,.2f}" if ask("cost") else "",
+                         "\n".join(filter(None, [_answers_text(x.answers, e, Question.Moment.AFTER), x.fragrance]))])
         t = _totals(reports.values())
         rows.append(["", "", _("Total"), t["members_attended"], t["supporters_attended"], t["members_supporting"],
                      t["fruits"], t["bible_studies"], t["invites"], f"{t['cost']:,.2f}", ""])
         story += [Spacer(1, 16), Paragraph(_("Results"), styles["Heading2"]),
                   table([_("Date"), _("Church"), _("Event"), _("Members"), _("Supporters"), _("Members who supported"),
-                         _("Fruits"), _("Bible studies"), _("Invites"), _("Cost (RD$)"), _("Fragrance")], rows,
+                         _("Fruits"), _("Bible studies"), _("Invites"), _("Cost (RD$)"), _("More answers and fragrance")], rows,
                         [0.75, 0.9, 1.6, 0.7, 0.8, 0.8, 0.55, 0.65, 0.6, 0.85, 2.0])]
     doc.build(story)
     resp = HttpResponse(buf.getvalue(), content_type="application/pdf")
@@ -219,7 +236,7 @@ def _post_event_sheet(wb, events, Font, PatternFill, get_column_letter):
     ws = wb.create_sheet(_("After the event"))
     ws.append([_("Date"), _("Church"), _("Event"), _("Type"), _("Report"), _("Members"), _("Supporters"),
                _("Supporting churches"), _("Members who supported"), _("Fruits"), _("Bible studies"), _("Invites"),
-               _("Cost (RD$)"), _("Photos"), _("Fragrance")])
+               _("Cost (RD$)"), _("Photos"), _("Fragrance"), _("More answers")])
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="1E3A8A")
@@ -233,12 +250,13 @@ def _post_event_sheet(wb, events, Font, PatternFill, get_column_letter):
         if r is None:
             ws.append(_safe(start + [_("Not sent")]))
             continue
-        full = e.event_type.full_report
+        ask = e.event_type.asks
+        shown = {n: (float(r.cost) if n == "cost" else getattr(r, n)) if ask(n) else "" for n in NUMBERS}
         ws.append(_safe(start + [
-            _("Sent"), r.members_attended, r.supporters_attended,
-            ", ".join(c.name for c in r.supporting_churches.all()),
-            r.members_supporting if full else "", r.fruits if full else "", r.bible_studies if full else "",
-            r.invites, float(r.cost), len(r.photos.all()), r.fragrance,
+            _("Sent"), shown["members_attended"], shown["supporters_attended"],
+            ", ".join(c.name for c in r.supporting_churches.all()), shown["members_supporting"], shown["fruits"],
+            shown["bible_studies"], shown["invites"], shown["cost"], len(r.photos.all()), r.fragrance,
+            _answers_text(r.answers, e, Question.Moment.AFTER),
         ]))
     ws.append([])
     ws.append([_("Total"), "", "", "", "", totals["members_attended"], totals["supporters_attended"], "",
@@ -246,6 +264,6 @@ def _post_event_sheet(wb, events, Font, PatternFill, get_column_letter):
                float(totals["cost"])])
     for cell in ws[ws.max_row]:
         cell.font = Font(bold=True)
-    for i, w in enumerate([12, 16, 32, 20, 12, 10, 11, 26, 12, 9, 13, 9, 12, 8, 50], start=1):
+    for i, w in enumerate([12, 16, 32, 20, 12, 10, 11, 26, 12, 9, 13, 9, 12, 8, 50, 50], start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
     ws.freeze_panes = "A2"

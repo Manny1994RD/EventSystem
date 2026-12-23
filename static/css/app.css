@@ -444,3 +444,19 @@ summary .icon { margin-inline-end: .5em; }
 .page-head p .icon { margin-inline-end: .3em; }
 .type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 1.5rem; }
 @media (max-width: 400px) { .type-grid { grid-template-columns: 1fr; } }
+
+/* Settings, approve-all and phone pages */
+.link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.link-grid > .card { margin: 0; flex-wrap: nowrap; }
+.link-grid .task-text { flex: 1; min-width: 0; }
+.approve-row { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; border-top: 1px solid var(--line); }
+.approve-row > input { flex: none; width: 1.5rem; height: 1.5rem; }
+.approve-row > label { flex: 1; min-width: 0; margin: 0; font-weight: 400; cursor: pointer; }
+.approve-row > label > * { display: block; }
+.approve-row > label > .badges { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
+.approve-row img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; display: block; }
+.sticky-bar { position: sticky; bottom: calc(5.25rem + env(safe-area-inset-bottom)); z-index: 5; }
+.code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: .6rem .75rem; border-radius: 8px; background: var(--soft, rgba(127,127,127,.12)); }
+.ev.blocked { border-style: solid; border-color: var(--bad); }
+@media (min-width: 800px) { .sticky-bar { bottom: 1rem; } }
+.tile { hyphens: auto; }

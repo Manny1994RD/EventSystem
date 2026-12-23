@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a class="inline-icon" href="{% url 'events:templates' %}">{% icon "chevron-left" %}{% translate "Templates" %}</a></p>
+<h1>{% if template %}{% translate "Edit template" %}{% else %}{% translate "New template" %}{% endif %}</h1>
+<p class="muted">{% translate "Fill in what is always the same. Leave the rest empty: it will be asked each time." %}</p>
+{% if form.errors %}<div class="msg error">{% icon "alert" %}{% translate "Something is missing. Look for the red notes below." %}</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  <section class="card">{% include "_field.html" with field=form.name %}
+    {% if form.shared %}{% include "_field.html" with field=form.shared %}{% endif %}{% if form.church %}{% include "_field.html" with field=form.church %}{% endif %}
+    {% include "events/_type_tiles.html" %}
+    {% include "_field.html" with field=form.title %}{% include "_field.html" with field=form.description %}{% include "events/_questions.html" %}</section>
+  <section class="card"><h2 class="card-title">{% translate "When and where?" %}</h2>
+    <div class="form-grid">{% include "_field.html" with field=form.start_time %}{% include "_field.html" with field=form.end_time %}{% include "_field.html" with field=form.location %}</div></section>
+  <section class="card"><h2 class="card-title">{% translate "What do you need?" %}</h2>{% include "events/_needs.html" %}</section>
+  <section class="card"><h2 class="card-title">{% translate "Who is in charge?" %}</h2>
+    <div class="form-grid">{% include "_field.html" with field=form.contact_name %}{% include "_field.html" with field=form.contact_phone %}{% include "_field.html" with field=form.expected_attendance %}</div></section>
+  <button class="btn ok big block">{% translate "Save the template" %}</button>
+</form>
+{% endblock %}

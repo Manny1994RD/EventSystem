@@ -16,4 +16,6 @@ urlpatterns = [
     path("users/", views.user_list, name="users"),
     path("users/new/", views.user_edit, name="user_new"),
     path("users/<int:pk>/", views.user_edit, name="user_edit"),
+    path("users/<int:pk>/invite/", views.invite, name="user_invite"),
+    path("welcome/<uidb64>/<token>/", views.Welcome.as_view(), name="welcome"),
 ]

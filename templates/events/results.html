@@ -21,6 +21,7 @@
     <div><span>{{ totals.invites }}</span>{% translate "invites" %}</div>
     <div><span>RD${{ totals.cost|floatformat:"0g" }}</span>{% translate "cost" %}</div>
   </div>
+  {% if own_totals %}<ul class="facts">{% for q, n in own_totals %}<li>{% icon "message" %}<span>{{ q }} <strong>{{ n }}</strong></span></li>{% endfor %}</ul>{% endif %}
   <p class="small muted" style="margin:0">{% blocktranslate with s=sent_count m=missing_count %}{{ s }} with results · {{ m }} still missing{% endblocktranslate %}{% if ahead %} · {% blocktranslate count n=ahead %}{{ n }} event still to come{% plural %}{{ n }} events still to come{% endblocktranslate %}{% endif %}</p>
 </div>
 
@@ -40,7 +41,7 @@
     <div class="datebox"><div class="d">{{ e.date|date:"j" }}</div><div class="m">{{ e.date|date:"M" }}</div></div>
     <div class="info"><div class="title">{{ e.title }}</div>
       <div class="small muted">{% if region %}<span class="dot" style="background:{{ e.church.color }}"></span>{{ e.church }} · {% endif %}{{ e.event_type }}</div>
-      <div class="badges">{% if r %}<span class="small inline-icon">{% icon "users" %}{{ r.total_attendance }}</span>{% if e.event_type.full_report %}<span class="small inline-icon">{% icon "sprout" %}{{ r.fruits }}</span><span class="small inline-icon">{% icon "book" %}{{ r.bible_studies }}</span>{% endif %}<span class="small inline-icon">{% icon "mail" %}{{ r.invites }}</span>
+      <div class="badges">{% if r %}<span class="small inline-icon">{% icon "users" %}{{ r.total_attendance }}</span>{% with f=e.event_type.result_fields %}{% if "fruits" in f %}<span class="small inline-icon">{% icon "sprout" %}{{ r.fruits }}</span>{% endif %}{% if "bible_studies" in f %}<span class="small inline-icon">{% icon "book" %}{{ r.bible_studies }}</span>{% endif %}{% if "invites" in f %}<span class="small inline-icon">{% icon "mail" %}{{ r.invites }}</span>{% endif %}{% endwith %}
         {% else %}<span class="badge b-changes">{% translate "Results missing" %}</span>{% endif %}</div>
       {% if r.fragrance %}<div class="small fragrance">{% icon "sparkles" %}{{ r.fragrance|truncatechars:140 }}</div>{% endif %}</div>
   </a>

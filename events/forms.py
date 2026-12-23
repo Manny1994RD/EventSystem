@@ -9,8 +9,8 @@ from django.utils.translation import gettext_lazy as _
 
 from . import images
 from .models import (
-    ChangeRequest, Church, Event, EventReport, EventType, ExternalCalendar, FlyerPlan, MediaService, Quarter,
-    SiteSettings,
+    RESULT_FIELDS, BlockedDate, ChangeRequest, Church, Event, EventReport, EventTemplate, EventType, ExternalCalendar,
+    FlyerPlan, MediaOption, Question, Quarter, SiteSettings,
 )
 
 ALLOWED_FLYER_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf"}
@@ -53,10 +53,41 @@ class DatesField(forms.Field):
         return dates
 
 
+def question_field(question, value=None):
+    """The form box for one of the admin's own questions."""
+    common = {"label": str(question), "required": False, "initial": value}
+    if question.kind == Question.Kind.NUMBER:
+        return forms.IntegerField(min_value=0, max_value=10_000_000,
+                                  widget=forms.NumberInput(attrs={"inputmode": "numeric"}), **common)
+    if question.kind == Question.Kind.YESNO:
+        return forms.TypedChoiceField(choices=[("", "—"), ("yes", _("Yes")), ("no", _("No"))], empty_value=None,
+                                      coerce=lambda v: v == "yes",
+                                      **{**common, "initial": {True: "yes", False: "no"}.get(value, "")})
+    return forms.CharField(max_length=500, **common)
+
+
+def read_answers(form, questions):
+    """Collect the answers from a form, and complain about the ones that can't be left empty."""
+    answers = {}
+    for q in questions:
+        value = form.cleaned_data.get(q.field_name)
+        if value in (None, ""):
+            if q.required and q.field_name not in form.errors:
+                form.add_error(q.field_name, _("Please answer this one."))
+            continue
+        answers[str(q.pk)] = value
+    return answers
+
+
+def media_choices(keep=()):
+    options = MediaOption.objects.filter(Q(is_active=True) | Q(key__in=list(keep)))
+    return [(o.key, str(o)) for o in options]
+
+
 class EventForm(forms.ModelForm):
     church = forms.ModelChoiceField(queryset=Church.objects.filter(is_active=True), label=_("church"))
     media_services = forms.MultipleChoiceField(
-        choices=MediaService.choices, required=False, widget=forms.CheckboxSelectMultiple,
+        required=False, widget=forms.CheckboxSelectMultiple,
         label=_("what do you need from them?"))
     extra_dates = DatesField(required=False, label=_("same event on more days"))
     flyer_file = forms.FileField(required=False, label=_("flyer (picture or PDF)"))
@@ -88,6 +119,14 @@ class EventForm(forms.ModelForm):
             del self.fields["extra_dates"], self.fields["flyer_file"], self.fields["exception_reason"]
         self.fields["event_type"].queryset = types
         self.fields["flyer_plan"].required = False  # empty means "we have it"
+        self.fields["media_services"].choices = media_choices(
+            self.instance.media_services or self.initial.get("media_services") or ())
+        # Every type's own questions are in the form; the page shows only those of the type picked.
+        self.questions = list(Question.objects.filter(event_type__in=types, is_active=True,
+                                                      moment=Question.Moment.BEFORE))
+        saved = self.instance.answers or self.initial.get("answers") or {}
+        for q in self.questions:
+            self.fields[q.field_name] = question_field(q, saved.get(str(q.pk)))
         if user is not None and not user.is_reviewer:
             # Church users always create events for their own church.
             del self.fields["church"]
@@ -116,7 +155,72 @@ class EventForm(forms.ModelForm):
             self.add_error("funds_notes", _("Say what the money is for."))
         if data.get("needs_media") and not data.get("media_services"):
             self.add_error("media_services", _("Pick at least one."))
+        kind = data.get("event_type")
+        if kind and kind.flyer_required and data.get("flyer_plan") == FlyerPlan.NONE:
+            self.add_error("flyer_plan", _("This kind of event needs a flyer."))
+        if kind:
+            self.instance.answers = read_answers(self, [q for q in self.questions if q.event_type_id == kind.pk])
         return data
+
+    def question_boxes(self):
+        """[(event type id, field)] for the page."""
+        return [(q.event_type_id, self[q.field_name], q.required) for q in self.questions]
+
+
+class TemplateForm(EventForm):
+    """The event form without a date, saved as a template instead of an event."""
+
+    name = forms.CharField(label=_("template name"), max_length=150)
+    shared = forms.BooleanField(label=_("every church can use it"), required=False)
+
+    def __init__(self, *args, user=None, template=None, **kwargs):
+        initial = {}
+        if template:
+            initial = {**{k: v for k, v in template.data.items() if v not in ("", None)},
+                       "name": template.name, "shared": template.church_id is None, "church": template.church_id}
+        super().__init__(*args, user=user, initial=initial, **kwargs)
+        self.template = template
+        for name in ("date", "extra_dates", "flyer_file", "exception_reason"):
+            del self.fields[name]
+        # Only the name and type are needed: whatever is empty is simply asked each time.
+        for name in ("title", "start_time", "location", "contact_name", "contact_phone"):
+            self.fields[name].required = False
+        if "church" in self.fields:
+            self.fields["church"].required = False
+        else:
+            del self.fields["shared"]
+        self.order_fields(["name", "shared", "church"])
+
+    def clean(self):
+        data = super().clean()
+        if "church" in self.fields and not data.get("shared") and not data.get("church"):
+            self.add_error("church", _("Pick a church, or let every church use it."))
+        for name in self.fields:  # required questions are asked when the event is added
+            if name.startswith("q_") and name in self.errors:
+                del self._errors[name]
+        return data
+
+    def _post_clean(self):
+        """There is no event to check yet."""
+
+    def save(self):
+        d = self.cleaned_data
+        template = self.template or EventTemplate(created_by=self.user)
+        template.name = d["name"]
+        template.church = (None if d.get("shared") else d["church"]) if "church" in self.fields else self.user.church
+        data = {}
+        for key in ("title", "location", "description", "contact_name", "contact_phone", "expected_attendance",
+                    "needs_support", "support_notes", "flyer_plan", "flyer_request", "needs_funds", "funds_notes",
+                    "needs_media", "media_services", "media_notes"):
+            data[key] = d.get(key)
+        for key in ("start_time", "end_time"):
+            data[key] = d[key].strftime("%H:%M") if d.get(key) else ""
+        data["funds_amount"] = str(d["funds_amount"]) if d.get("funds_amount") is not None else ""
+        data["event_type"] = d["event_type"].pk
+        data["answers"] = self.instance.answers
+        template.data = data
+        template.save()
+        return template
 
 
 def check_flyer(f):
@@ -219,10 +323,53 @@ class ChurchForm(forms.ModelForm):
 
 
 class EventTypeForm(forms.ModelForm):
+    usual_media = forms.MultipleChoiceField(required=False, widget=forms.CheckboxSelectMultiple,
+                                            label=_("usually needs from the media team"))
+    result_fields = forms.MultipleChoiceField(required=False, widget=forms.CheckboxSelectMultiple,
+                                              choices=RESULT_FIELDS, label=_("results to ask for afterwards"))
+
     class Meta:
         model = EventType
-        fields = ["name_es", "name_en", "icon", "full_report", "is_active"]
+        fields = ["name_es", "name_en", "icon", "is_active", "auto_approve", "needs_overseer", "usual_minutes",
+                  "usual_flyer", "flyer_required", "usual_media", "usually_funds", "result_fields"]
         widgets = {"icon": forms.HiddenInput}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["usual_media"].choices = media_choices(self.instance.usual_media)
+
+    def clean(self):
+        data = super().clean()
+        if data.get("auto_approve") and data.get("needs_overseer"):
+            self.add_error("auto_approve", _("Choose one: approved automatically, or by the Overseer."))
+        if data.get("flyer_required") and data.get("usual_flyer") == FlyerPlan.NONE:
+            self.add_error("usual_flyer", _("It must have a flyer, so “not needed” can't be the usual choice."))
+        return data
+
+
+class QuestionForm(forms.ModelForm):
+    class Meta:
+        model = Question
+        fields = ["text_es", "text_en", "kind", "moment", "required", "is_active"]
+
+
+class MediaOptionForm(forms.ModelForm):
+    class Meta:
+        model = MediaOption
+        fields = ["name_es", "name_en", "is_active"]
+
+
+class BlockedDateForm(forms.ModelForm):
+    class Meta:
+        model = BlockedDate
+        fields = ["first", "last", "reason"]
+        widgets = {"first": DateInput(), "last": DateInput()}
+
+    def clean(self):
+        data = super().clean()
+        if data.get("first") and data.get("last") and data["last"] < data["first"]:
+            self.add_error("last", _("The end can't be before the start."))
+        return data
 
 
 class SiteSettingsForm(forms.ModelForm):
@@ -230,7 +377,7 @@ class SiteSettingsForm(forms.ModelForm):
         model = SiteSettings
         fields = [
             "submission_cycle", "submission_days_before_quarter", "max_events_per_day", "flyer_target_days",
-            "flyer_final_days", "auto_approve_designer_flyers", "funds_form",
+            "flyer_final_days", "nudge_days", "auto_approve_designer_flyers", "funds_form",
         ]
         widgets = {"funds_form": forms.ClearableFileInput}
 
@@ -296,9 +443,6 @@ class MultiplePhotoField(forms.FileField):
         return [single(data, initial)] if data else []
 
 
-FULL_REPORT_FIELDS = ("members_supporting", "fruits", "bible_studies")
-
-
 class EventReportForm(forms.ModelForm):
     photos = MultiplePhotoField(
         label=_("Photos"), required=False,
@@ -320,15 +464,28 @@ class EventReportForm(forms.ModelForm):
         self.fields["photos"].help_text = (_("You can pick several photos at once (up to %(n)s in total).")
                                            % {"n": MAX_REPORT_PHOTOS})
         self.fields["supporting_churches"].queryset = Church.objects.filter(is_active=True).exclude(pk=event.church_id)
-        if not event.event_type.full_report:
-            # Blood drives, cleanups, etc. only count attendance, invites and cost.
-            for name in FULL_REPORT_FIELDS:
+        for name, _label in RESULT_FIELDS:
+            if not event.event_type.asks(name):
                 del self.fields[name]
-        for name in ("members_attended", "supporters_attended", *FULL_REPORT_FIELDS, "invites", "cost"):
-            if name not in self.fields:
-                continue
-            self.fields[name].widget.attrs.update({"inputmode": "decimal" if name == "cost" else "numeric",
-                                                   "min": 0})
+                if name == "supporters_attended":
+                    del self.fields["supporting_churches"]
+            else:
+                self.fields[name].widget.attrs.update({"inputmode": "decimal" if name == "cost" else "numeric", "min": 0})
+        self.fields["members_attended"].widget.attrs.update({"inputmode": "numeric", "min": 0})
+        self.questions = list(event.event_type.questions.filter(is_active=True, moment=Question.Moment.AFTER))
+        for q in self.questions:
+            self.fields[q.field_name] = question_field(q, (self.instance.answers or {}).get(str(q.pk)))
+
+    def question_fields(self):
+        return [(self[q.field_name], q.required) for q in self.questions]
+
+    def clean(self):
+        data = super().clean()
+        # A report saved for later may still have gaps.
+        answers = read_answers(self, self.questions) if "submit" in self.data else {
+            str(q.pk): data[q.field_name] for q in self.questions if data.get(q.field_name) not in (None, "")}
+        self.instance.answers = answers
+        return data
 
     def clean_photos(self):
         files = self.cleaned_data.get("photos") or []

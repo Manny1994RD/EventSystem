@@ -1,13 +1,27 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
+<p><a class="inline-icon" href="{% url 'events:types' %}">{% icon "chevron-left" %}{% translate "Event types" %}</a></p>
 <h1>{{ title }}</h1>
-<form method="post" class="card">{% csrf_token %}
-  {% include "_field.html" with field=form.name_es %}
-  {% include "_field.html" with field=form.name_en %}
-  <div class="field"><label>{% translate "Icon" %}</label><div class="tiles icons">
+<form method="post">{% csrf_token %}
+  {% if form.errors %}<div class="msg error">{% icon "alert" %}{% translate "Something is missing. Look for the red notes below." %}</div>{% endif %}
+  <div class="card"><div class="form-grid">{% include "_field.html" with field=form.name_es %}{% include "_field.html" with field=form.name_en %}</div>
+    <div class="field"><label>{% translate "Icon" %}</label><div class="tiles icons">
     {% with chosen=form.icon.value|default:"calendar" %}{% for name in icons %}<label class="tile"><input type="radio" name="icon" value="{{ name }}" aria-label="{{ name }}" {% if name == chosen %}checked{% endif %}><span>{% icon name "lg" %}</span></label>{% endfor %}{% endwith %}</div></div>
-  {% include "_field.html" with field=form.full_report %}
-  {% include "_field.html" with field=form.is_active %}
-  <div class="row"><button class="btn">{% translate "Save" %}</button><a class="btn ghost" href="{% url 'events:settings' %}">{% translate "Back" %}</a></div>
+    {% include "_field.html" with field=form.is_active %}</div>
+  <div class="card"><h2 class="card-title">{% icon "check-circle" %}{% translate "Who approves it?" %}</h2>
+    {% include "_field.html" with field=form.auto_approve %}{% include "_field.html" with field=form.needs_overseer %}</div>
+  <div class="card"><h2 class="card-title">{% icon "handshake" %}{% translate "What it usually needs" %}</h2>
+    <p class="small muted">{% translate "The form starts with this already filled in. The church can change it." %}</p>
+    <div class="form-grid">{% include "_field.html" with field=form.usual_minutes %}{% include "_field.html" with field=form.usual_flyer %}</div>
+    {% include "_field.html" with field=form.flyer_required %}<div class="field"><label>{{ form.usual_media.label|capfirst }}</label><div class="checks">{% for cb in form.usual_media %}<label>{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div></div>{% include "_field.html" with field=form.usually_funds %}</div>
+  <div class="card"><h2 class="card-title">{% icon "chart" %}{% translate "Results afterwards" %}</h2>
+    <p class="small muted">{% translate "How many members attended, the fragrance and photos are always asked." %}</p>
+    <div class="field"><label>{{ form.result_fields.label|capfirst }}</label><div class="checks">{% for cb in form.result_fields %}<label>{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div></div></div>
+  <div class="row"><button class="btn big">{% translate "Save" %}</button></div>
 </form>
+{% if type %}<div class="card" id="questions" style="margin-top:1.25rem">
+  <div class="row spread"><h2 class="card-title" style="margin:0">{% icon "message" %}{% translate "Your own questions" %}</h2><a class="btn" href="{% url 'events:question_new' type.pk %}">{% icon "plus" %}{% translate "Add a question" %}</a></div>
+  {% for q in questions %}<a class="row spread type-row link-card" href="{% url 'events:question_edit' type.pk q.pk %}"><span><strong>{{ q }}</strong><br><span class="small muted">{{ q.get_kind_display }} · {{ q.get_moment_display }}{% if not q.is_active %} · {% translate "inactive" %}{% endif %}</span></span>{% icon "chevron-right" %}</a>
+  {% empty %}<p class="muted">{% translate "None yet. For example: “How many people donated blood?”" %}</p>{% endfor %}
+</div>{% endif %}
 {% endblock %}

@@ -8,10 +8,11 @@ from django.utils.translation import gettext_lazy as _
 
 from accounts.models import Role, User
 
-from . import emailing, images
+from . import emailing, images, push
 from .models import (
     SLOT_STATUSES,
     Activity,
+    BlockedDate,
     ChangeRequest,
     Event,
     EventReport,
@@ -22,6 +23,7 @@ from .models import (
     FlyerStatus,
     MediaReply,
     Notification,
+    Question,
     ReportPhoto,
     SiteSettings,
     TeamRequest,
@@ -30,14 +32,21 @@ from .periods import submission_period
 
 
 class DayFull(Exception):
-    def __init__(self, date, events):
+    """The day has no room: it already has the most events allowed, or an admin blocked it."""
+
+    def __init__(self, date, events, blocked=None):
         self.date = date
         self.events = events
+        self.blocked = blocked
         super().__init__(f"{date} is full")
 
 
 class NotAllowed(Exception):
     pass
+
+
+class OverseerOnly(NotAllowed):
+    """Big events, and events that ask for funds, are approved by the Overseer."""
 
 
 # --- messages ---------------------------------------------------------------
@@ -71,6 +80,8 @@ def notify(users, event, text, /, exclude=None, **params):
         recipients.append(user)
         Notification.objects.create(user=user, event=event, text_es=es, text_en=en)
     site = SiteSettings.load()
+    if recipients:
+        transaction.on_commit(lambda: push.send(recipients, es, en, event))
     if recipients and site.email_ready and site.email_notifications:
         # Send after the database change is saved, so a slow or failing email never breaks the action.
         transaction.on_commit(lambda: emailing.send_in_background(
@@ -79,6 +90,21 @@ def notify(users, event, text, /, exclude=None, **params):
 
 def reviewers():
     return User.objects.filter(is_active=True, role__in=[Role.REGIONAL_REP, Role.OVERSEER])
+
+
+def can_approve(user, event):
+    """Any reviewer, except that big events and events asking for funds need the Overseer (if there is one)."""
+    if not user.is_reviewer:
+        return False
+    return user.role == Role.OVERSEER or not event.needs_overseer or not overseers().exists()
+
+
+def overseers():
+    return User.objects.filter(is_active=True, role=Role.OVERSEER)
+
+
+def approvers(event):
+    return overseers() if event.needs_overseer and overseers().exists() else reviewers()
 
 
 def designers():
@@ -111,8 +137,18 @@ def events_on_day(date, exclude=None):
     return list(qs)
 
 
+def blocked_on(date):
+    return BlockedDate.objects.filter(first__lte=date, last__gte=date).first()
+
+
 def day_is_full(date, exclude=None):
-    return len(events_on_day(date, exclude)) >= SiteSettings.load().max_events_per_day
+    return (len(events_on_day(date, exclude)) >= SiteSettings.load().max_events_per_day
+            or blocked_on(date) is not None)
+
+
+def day_full(date, exclude=None):
+    """The error to raise for a day with no room."""
+    return DayFull(date, events_on_day(date, exclude), blocked_on(date))
 
 
 def clear_day_exception(event):
@@ -164,10 +200,9 @@ def can_upload_flyer(user, event):
 def submit_event(event, user, exception_reason=""):
     if not can_submit(user, event):
         raise NotAllowed
-    taken = events_on_day(event.date, exclude=event)
-    if len(taken) >= SiteSettings.load().max_events_per_day:
+    if day_is_full(event.date, exclude=event):
         if not exception_reason.strip():
-            raise DayFull(event.date, taken)
+            raise day_full(event.date, event)
         event.exception_requested = True
         event.exception_reason = exception_reason.strip()
     first_time = event.submitted_at is None
@@ -176,9 +211,13 @@ def submit_event(event, user, exception_reason=""):
     if timezone.localdate() > submission_period(event.date).deadline:
         event.is_late = True
     event.save()
-    if user.is_reviewer:
+    if can_approve(user, event):
         # They are the ones who approve, so their own events don't wait for anybody.
         review_event(event, user, "approve", override=event.exception_requested)
+        return
+    if (event.event_type.auto_approve and not event.needs_overseer and not event.exception_requested
+            and event.reviewed_at is None):  # once somebody sent it back, a person looks at it again
+        _approve_automatically(event, user)
         return
     if event.exception_requested:
         log(event, user, _("Sent for approval, asking for an exception because the day is full: %(reason)s"),
@@ -187,7 +226,31 @@ def submit_event(event, user, exception_reason=""):
         log(event, user, _("Sent for approval."))
     msg = (_("%(church)s sent “%(title)s” (%(date)s) for approval.") if first_time
            else _("%(church)s sent “%(title)s” (%(date)s) again after making changes."))
-    notify(reviewers(), event, msg, exclude=user, church=event.church, title=event.title, date=fmt_date(event.date))
+    notify(approvers(event), event, msg, exclude=user, church=event.church, title=event.title,
+           date=fmt_date(event.date))
+
+
+def _approve_automatically(event, user):
+    """A routine kind of event on a free day: nobody has to press anything, but everybody is told."""
+    event.status, event.reviewed_by, event.reviewed_at = EventStatus.APPROVED, None, timezone.now()
+    event.review_comment = ""
+    event.save()
+    log(event, user, _("Sent and approved automatically (%(type)s)."), type=lambda: str(event.event_type))
+    _after_approval(event, user)
+    notify(reviewers(), event, _("“%(title)s” (%(church)s, %(date)s) was approved automatically."), exclude=user,
+           **_about(event))
+    if event.flyer_status == FlyerStatus.PENDING:
+        notify(reviewers(), event, _("New flyer from %(church)s for “%(title)s” (%(date)s) to review."), exclude=user,
+               **_about(event))
+
+
+def _after_approval(event, user):
+    start_team_requests(event, user)
+    if event.needs_support:
+        others = User.objects.filter(is_active=True, role__in=[Role.CHURCH_LEADER, Role.CHURCH_REP]).exclude(
+            church=event.church)
+        notify(others, event, _("%(church)s needs help with “%(title)s” (%(date)s): %(notes)s"), exclude=user,
+               notes=event.support_notes, **_about(event))
 
 
 @transaction.atomic
@@ -206,10 +269,12 @@ def review_event(event, user, decision, comment="", override=False):
     if not user.is_reviewer:
         raise NotAllowed
     if decision == "approve":
+        if not can_approve(user, event):
+            raise OverseerOnly
         if event.status not in (EventStatus.SUBMITTED, EventStatus.CHANGES):
             raise NotAllowed
         if day_is_full(event.date, exclude=event) and not (override or event.limit_override):
-            raise DayFull(event.date, events_on_day(event.date, exclude=event))
+            raise day_full(event.date, event)
         if override and day_is_full(event.date, exclude=event):
             event.limit_override = True
             event.override_by = user
@@ -241,12 +306,7 @@ def review_event(event, user, decision, comment="", override=False):
     event.reviewed_at = timezone.now()
     event.save()
     if decision == "approve":
-        start_team_requests(event, user)
-        if event.needs_support:
-            others = User.objects.filter(is_active=True, role__in=[Role.CHURCH_LEADER, Role.CHURCH_REP]).exclude(
-                church=event.church)
-            notify(others, event, _("%(church)s needs help with “%(title)s” (%(date)s): %(notes)s"), exclude=user,
-                   notes=event.support_notes, **_about(event))
+        _after_approval(event, user)
     elif decision == "cancel":
         tell_teams(event, user, _("“%(title)s” (%(date)s, %(church)s) was CANCELLED. You don't need to do anything more."))
     if comment.strip():
@@ -269,9 +329,14 @@ def reviewer_update(event, user, old_values, override=False):
     if old_values.get("date") != event.date and event.status in SLOT_STATUSES:
         if day_is_full(event.date, exclude=event):
             if not override:
-                raise DayFull(event.date, events_on_day(event.date, exclude=event))
+                raise day_full(event.date, event)
             event.limit_override = True
             event.override_by = user
+    if event.status == EventStatus.APPROVED and not old_values.get("needs_overseer", True) and not can_approve(user, event):
+        # Turning an approved event into one that needs the Overseer sends it to the Overseer.
+        event.status = EventStatus.SUBMITTED
+        notify(overseers(), event, _("“%(title)s” (%(church)s, %(date)s) changed and now needs your approval."),
+               exclude=user, **_about(event))
     event.save()
     changes = []
     if old_values.get("date") != event.date:
@@ -334,7 +399,7 @@ def decide_change(change, user, approve, comment="", override=False):
                 clear_day_exception(event)
             if new_date != event.date and day_is_full(new_date, exclude=event):
                 if not override:
-                    raise DayFull(new_date, events_on_day(new_date, exclude=event))
+                    raise day_full(new_date, event)
                 event.limit_override = True
                 event.override_by = user
             event.date = new_date
@@ -661,7 +726,7 @@ def create_events(event, user, extra_dates=(), flyer=None):
 
 TEMPLATE_FIELDS = ["title", "location", "description", "contact_name", "contact_phone", "expected_attendance",
                    "needs_support", "support_notes", "flyer_plan", "flyer_request", "needs_funds", "funds_notes",
-                   "needs_media", "media_services", "media_notes"]
+                   "needs_media", "media_services", "media_notes", "answers"]
 
 
 def template_data(event):
@@ -720,3 +785,14 @@ def media_people(req):
     replies = {r.user_id: r for r in req.replies.all()}
     people = [(user, replies.get(user.pk)) for user in media_team()]
     return sorted(people, key=lambda p: 0 if p[1] and p[1].available else 1 if not p[1] or p[1].available is None else 2)
+
+
+def answers_of(answers, event_type, moment):
+    """[(question, answer in words)] for the questions of this kind of event that were answered."""
+    out = []
+    for q in event_type.questions.filter(moment=moment):
+        value = answers.get(str(q.pk))
+        if value in (None, ""):
+            continue
+        out.append((q, (_("Yes") if value else _("No")) if q.kind == Question.Kind.YESNO else value))
+    return out

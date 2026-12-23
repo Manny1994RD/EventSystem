@@ -43,9 +43,9 @@
 {% if user.is_authenticated %}
 {% with u=request.resolver_match.url_name %}
 <nav class="tabs" aria-label="{% translate 'Main menu' %}"><div class="inner">
-  <a href="{% url 'events:home' %}" class="{% if u == 'home' %}on{% endif %}">{% icon "home" %}<span>{% translate "Home" %}</span></a>
+  <a href="{% url 'events:home' %}" class="{% if u == 'home' or u == 'approve_many' %}on{% endif %}">{% icon "home" %}<span>{% translate "Home" %}</span></a>
   <a href="{% url 'events:calendar' %}" class="{% if u == 'calendar' %}on{% endif %}">{% icon "calendar" %}<span>{% translate "Calendar" %}</span></a>
-  <a href="{% url 'events:list' %}" class="{% if u == 'list' or u == 'detail' or u == 'create' or u == 'edit' or u == 'templates' %}on{% endif %}">{% icon "list" %}<span>{% translate "Events" %}</span></a>
+  <a href="{% url 'events:list' %}" class="{% if u == 'list' or u == 'detail' or u == 'create' or u == 'edit' or u == 'templates' or u == 'template_new' or u == 'template_edit' %}on{% endif %}">{% icon "list" %}<span>{% translate "Events" %}</span></a>
   <a href="{% url 'events:results' %}" class="{% if u == 'results' or u == 'report_edit' %}on{% endif %}">{% icon "chart" %}<span>{% translate "Results" %}</span></a>
 </div></nav>
 {% endwith %}

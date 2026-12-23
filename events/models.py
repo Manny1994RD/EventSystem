@@ -27,15 +27,52 @@ class Church(models.Model):
         return self.name
 
 
+# Numbers a church can be asked for after an event. "Members who attended" is always asked.
+RESULT_FIELDS = [
+    ("supporters_attended", _("Supporters from other churches")),
+    ("members_supporting", _("Members who supported (teaching, back office…)")),
+    ("fruits", _("Fruits")),
+    ("bible_studies", _("Bible studies")),
+    ("invites", _("Invites")),
+    ("cost", _("Cost")),
+]
+
+
+def basic_results():
+    return ["supporters_attended", "invites", "cost"]
+
+
+class FlyerPlan(models.TextChoices):
+    OWN = "own", _("We have it, or will upload it")
+    DESIGN = "design", _("Please make it for us")
+    NONE = "none", _("Not needed")
+
+
 class EventType(models.Model):
+    """A kind of event, and its recipe: what it usually needs, asks and reports, and who approves it."""
+
     name_es = models.CharField(_("name (Spanish)"), max_length=80)
     name_en = models.CharField(_("name (English)"), max_length=80)
-    full_report = models.BooleanField(
-        _("uses the full report (like Bible socials)"), default=False,
-        help_text=_("Adds members who supported, fruits and Bible studies to the post-event report."),
-    )
     icon = models.CharField(_("icon"), max_length=20, default="calendar")
     is_active = models.BooleanField(_("active"), default=True)
+
+    # Approval
+    auto_approve = models.BooleanField(
+        _("approve it automatically"), default=False,
+        help_text=_("Only when the day is free and it doesn't ask for funds. Otherwise a person approves it."))
+    needs_overseer = models.BooleanField(
+        _("big event: the Overseer must approve it"), default=False,
+        help_text=_("Events that ask for funds always go to the Overseer."))
+
+    # What the form starts with (the church can still change it)
+    usual_minutes = models.PositiveSmallIntegerField(_("how long it usually lasts (minutes)"), null=True, blank=True)
+    usual_flyer = models.CharField(_("flyer or invitation"), max_length=8, choices=FlyerPlan.choices,
+                                   default=FlyerPlan.OWN)
+    flyer_required = models.BooleanField(_("it must have a flyer"), default=False)
+    usual_media = models.JSONField(_("usually needs from the media team"), default=list, blank=True)
+    usually_funds = models.BooleanField(_("usually needs funds (patrocinio)"), default=False)
+
+    result_fields = models.JSONField(_("results to ask for afterwards"), default=basic_results, blank=True)
 
     class Meta:
         ordering = ["name_es"]
@@ -43,6 +80,77 @@ class EventType(models.Model):
 
     def __str__(self):
         return self.name_en if get_language() == "en" else self.name_es
+
+    def asks(self, field):
+        return field == "members_attended" or field in self.result_fields
+
+
+class Question(models.Model):
+    """An extra question an admin added to one kind of event."""
+
+    class Kind(models.TextChoices):
+        NUMBER = "number", _("A number")
+        TEXT = "text", _("Text")
+        YESNO = "yesno", _("Yes or no")
+
+    class Moment(models.TextChoices):
+        BEFORE = "before", _("When adding the event")
+        AFTER = "after", _("After the event, with the results")
+
+    event_type = models.ForeignKey(EventType, on_delete=models.CASCADE, related_name="questions")
+    text_es = models.CharField(_("question (Spanish)"), max_length=150)
+    text_en = models.CharField(_("question (English)"), max_length=150)
+    kind = models.CharField(_("answer"), max_length=6, choices=Kind.choices, default=Kind.NUMBER)
+    moment = models.CharField(_("when to ask"), max_length=6, choices=Moment.choices, default=Moment.AFTER)
+    required = models.BooleanField(_("must be answered"), default=False)
+    is_active = models.BooleanField(_("active"), default=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return self.text_en if get_language() == "en" else self.text_es
+
+    @property
+    def field_name(self):
+        return f"q_{self.pk}"
+
+
+class MediaOption(models.Model):
+    """Something the media team can do, e.g. photos. Events remember it by its key."""
+
+    key = models.CharField(max_length=20, unique=True, editable=False)
+    name_es = models.CharField(_("name (Spanish)"), max_length=60)
+    name_en = models.CharField(_("name (English)"), max_length=60)
+    is_active = models.BooleanField(_("active"), default=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return self.name_en if get_language() == "en" else self.name_es
+
+    def save(self, *args, **kwargs):
+        self.key = self.key or uuid.uuid4().hex[:12]
+        super().save(*args, **kwargs)
+
+
+class BlockedDate(models.Model):
+    """Days when churches can't plan events: feasts, regional meetings…"""
+
+    first = models.DateField(_("from"))
+    last = models.DateField(_("until (empty for one day)"), blank=True)
+    reason = models.CharField(_("why?"), max_length=120)
+
+    class Meta:
+        ordering = ["first"]
+
+    def __str__(self):
+        return self.reason
+
+    def save(self, *args, **kwargs):
+        self.last = self.last or self.first
+        super().save(*args, **kwargs)
 
 
 class Cycle(models.TextChoices):
@@ -63,6 +171,8 @@ class SiteSettings(models.Model):
     submission_days_before_quarter = models.PositiveSmallIntegerField(
         _("events are due (days before the period starts)"), default=14
     )
+    nudge_days = models.PositiveSmallIntegerField(
+        _("remind people when something waits this many days"), default=3, help_text=_("0 turns the reminder off."))
     auto_approve_designer_flyers = models.BooleanField(
         _("approve the designer's fixed flyer automatically"), default=False,
         help_text=_("If off, the Overseer or Regional Events Rep gives the final OK after the designer uploads the fix."),
@@ -86,6 +196,9 @@ class SiteSettings(models.Model):
     funds_form = models.FileField(_("sponsorship form (patrocinio)"), upload_to="forms/", blank=True)
     # Which list of starting event types this install already has (see setup_initial).
     catalog_version = models.PositiveSmallIntegerField(default=0, editable=False)
+
+    # Identifies this app to the phone notification services. Made by itself the first time (see push.py).
+    push_key = models.CharField(max_length=100, blank=True, editable=False)
 
     # Look: name, logo and main color shown in the app, on the public calendar and on phones' home screens.
     app_name = models.CharField(_("app name"), max_length=60, blank=True,
@@ -205,19 +318,6 @@ class FlyerStatus(models.TextChoices):
     APPROVED = "approved", _("Flyer approved")
 
 
-class FlyerPlan(models.TextChoices):
-    OWN = "own", _("We have it, or will upload it")
-    DESIGN = "design", _("Please make it for us")
-    NONE = "none", _("Not needed")
-
-
-class MediaService(models.TextChoices):
-    PHOTO = "photo", _("Photos")
-    VIDEO = "video", _("Video")
-    LIVE = "live", _("Live stream")
-    SOUND = "sound", _("Sound and projector")
-
-
 class Event(models.Model):
     church = models.ForeignKey(Church, verbose_name=_("church"), on_delete=models.PROTECT, related_name="events")
     quarter = models.ForeignKey(Quarter, on_delete=models.PROTECT, related_name="events")
@@ -244,6 +344,7 @@ class Event(models.Model):
     funds_notes = models.CharField(_("what is it for?"), max_length=255, blank=True)
     needs_media = models.BooleanField(_("we need the media team"), default=False)
     media_services = models.JSONField(_("what do you need from them?"), default=list, blank=True)
+    answers = models.JSONField(default=dict, blank=True)  # {question id: answer}
     media_notes = models.CharField(_("anything they should know?"), max_length=255, blank=True)
 
     status = models.CharField(max_length=12, choices=EventStatus.choices, default=EventStatus.DRAFT)
@@ -293,8 +394,11 @@ class Event(models.Model):
 
     @property
     def media_labels(self):
-        labels = dict(MediaService.choices)
-        return [labels[s] for s in self.media_services if s in labels]
+        return [str(o) for o in MediaOption.objects.filter(key__in=self.media_services)]
+
+    @property
+    def needs_overseer(self):
+        return self.needs_funds or self.event_type.needs_overseer
 
     @property
     def flyer_due_date(self):
@@ -432,7 +536,6 @@ class EventReport(models.Model):
     supporters_attended = models.PositiveIntegerField(_("supporters from other churches"), default=0)
     supporting_churches = models.ManyToManyField(Church, verbose_name=_("which churches came to support?"),
                                                  blank=True, related_name="+")
-    # Only asked for event types with full_report (Bible socials).
     members_supporting = models.PositiveIntegerField(
         _("members who supported"), default=0,
         help_text=_("People who helped run the event: teaching, back office…"))
@@ -440,6 +543,7 @@ class EventReport(models.Model):
     bible_studies = models.PositiveIntegerField(_("Bible studies"), default=0)
     invites = models.PositiveIntegerField(_("invites"), default=0, help_text=_("People who were invited."))
     cost = models.DecimalField(_("cost of the event (RD$)"), max_digits=10, decimal_places=2, default=0)
+    answers = models.JSONField(default=dict, blank=True)  # {question id: answer}
     fragrance = models.TextField(_("fragrance"), blank=True,
                                  help_text=_("Testimonies, or something nice that happened."))
 
@@ -449,10 +553,6 @@ class EventReport(models.Model):
                                      related_name="+")
     submitted_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
-
-    @property
-    def full(self):
-        return self.event.event_type.full_report
 
     @property
     def total_attendance(self):
@@ -579,3 +679,13 @@ class ExternalEvent(models.Model):
 
     class Meta:
         ordering = ["date", "start_time"]
+
+
+class PushDevice(models.Model):
+    """A phone or computer where somebody turned on notifications."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_devices")
+    endpoint = models.URLField(max_length=700, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)

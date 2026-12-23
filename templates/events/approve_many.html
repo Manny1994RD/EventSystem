@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a class="inline-icon" href="{% url 'events:home' %}">{% icon "chevron-left" %}{% translate "Home" %}</a></p>
+<h1>{% translate "Approve events" %}</h1>
+{% if total %}
+<p class="muted">{% translate "The ones with nothing to think about are already ticked. Check the rest, then approve them all at once." %}</p>
+<form method="post" data-approve>{% csrf_token %}
+  {% for church, rows in churches %}
+  <section class="card"><h2 class="card-title"><span class="dot" style="background:{{ church.color }}"></span>{{ church }} <span class="count">{{ rows|length }}</span></h2>
+    {% for r in rows %}{% with e=r.event %}
+    <div class="approve-row"><input type="checkbox" name="event" value="{{ e.pk }}" id="ev-{{ e.pk }}" {% if r.ticked %}checked{% endif %} {% if r.blocked %}disabled{% endif %}>
+      <label for="ev-{{ e.pk }}"><strong>{{ e.title }}</strong><span class="small muted">{{ e.date|date:"D j M" }} · {{ e.start_time|time:"g:i A" }} · {{ e.event_type }}</span>
+        <span class="badges">{% if r.blocked %}<span class="badge b-declined">{% translate "Day full or blocked: open it" %}</span>{% endif %}{% if e.is_late %}<span class="badge b-changes">{% translate "Sent late" %}</span>{% endif %}{% if e.needs_funds %}<span class="badge b-changes">{% translate "Asks for funds" %}{% if e.funds_amount %} RD${{ e.funds_amount|floatformat:"0g" }}{% endif %}</span>{% endif %}{% if e.needs_media %}<span class="badge b-draft">{% translate "Media" %}</span>{% endif %}{% if e.flyer_status == 'pending' %}<span class="badge b-pending">{% translate "Flyer to review" %}</span>{% endif %}</span></label>
+      {% if r.flyer.is_image %}<a href="{% url 'events:flyer_file' r.flyer.pk %}" target="_blank"><img src="{% url 'events:flyer_file' r.flyer.pk %}?v=preview" alt="{% translate 'Flyer' %}"></a>{% endif %}
+      <a class="btn ghost" href="{% url 'events:detail' e.pk %}" aria-label="{% translate 'Open' %} {{ e.title }}">{% icon "chevron-right" %}</a></div>
+    {% endwith %}{% endfor %}</section>
+  {% endfor %}
+  <div class="card sticky-bar">
+    {% if has_flyers %}<label class="choice"><input type="checkbox" name="flyers" value="1"> {% translate "Their flyers are good too" %}</label>{% endif %}
+    <button class="btn ok big block">{% icon "check" %}{% translate "Approve the ticked ones" %} <span data-count></span></button>
+  </div>
+</form>
+{% else %}<div class="card all-good">{% icon "check-circle" "lg" %}<span>{% translate "All caught up. Nothing waiting for you right now." %}</span></div>{% endif %}
+{% endblock %}

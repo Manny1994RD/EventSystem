@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a class="inline-icon" href="{% url 'events:settings' %}">{% icon "chevron-left" %}{% translate "Settings" %}</a></p>
+<h1>{% translate "Rules" %}</h1>
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+  <div class="form-grid">{% for field in form %}{% include "_field.html" %}{% endfor %}</div>
+  <button class="btn">{% translate "Save" %}</button>
+</form>
+{% endblock %}

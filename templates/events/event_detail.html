@@ -24,7 +24,7 @@
 {% if can_submit %}
 <div class="card attention">
   {% if day_full %}
-    <div class="msg error"><strong>{% blocktranslate with d=event.date|date:"j F" %}{{ d }} is already full in the region.{% endblocktranslate %}</strong>
+    <div class="msg error"><strong>{% if blocked %}{% blocktranslate with r=blocked.reason %}This day is blocked: {{ r }}.{% endblocktranslate %}{% else %}{% blocktranslate with d=event.date|date:"j F" %}{{ d }} is already full in the region.{% endblocktranslate %}{% endif %}</strong>
       {% translate "You can change the date, or ask the Regional Events Rep / Overseer for an exception." %}</div>
     <div class="row">
       <a class="btn big" href="{% url 'events:edit' event.pk %}">{% icon "calendar" %}{% translate "Change the date" %}</a>
@@ -53,7 +53,7 @@
 
 {% if can_withdraw %}
 <div class="card row spread">
-  <span>{% translate "Waiting for the Regional Events Rep or the Overseer to approve it." %}</span>
+  <span>{% if event.needs_overseer %}{% translate "Waiting for the Overseer to approve it." %}{% else %}{% translate "Waiting for the Regional Events Rep or the Overseer to approve it." %}{% endif %}</span>
   <form method="post" action="{% url 'events:withdraw' event.pk %}">{% csrf_token %}
     <button class="btn ghost" data-confirm="{% translate 'Take it back to make changes? You will need to send it again.' %}">{% icon "undo" %}{% translate "Take back to edit" %}</button></form>
 </div>
@@ -98,12 +98,14 @@
     {% if event.needs_funds %}<li>{% translate "The person in charge of funds is told." %}{% if event.funds_amount %} (RD${{ event.funds_amount|floatformat:"0g" }}){% endif %}</li>{% endif %}
     {% if event.needs_support %}<li>{% translate "Other churches see that it needs help." %}</li>{% endif %}
   </ul>{% endif %}
+  {% if not can_approve and event.status == 'submitted' %}<div class="msg info">{% icon "lock" %}{% if event.needs_funds %}{% translate "It asks for funds, so the Overseer approves it. You can still ask for changes." %}{% else %}{% translate "It's a big event, so the Overseer approves it. You can still ask for changes." %}{% endif %}</div>{% endif %}
+  {% if blocked %}<div class="msg warning">{% blocktranslate with r=blocked.reason %}This day is blocked: {{ r }}.{% endblocktranslate %}</div>{% endif %}
   <form method="post" action="{% url 'events:review' event.pk %}">{% csrf_token %}
-    {% if day_full %}
-      <div class="msg warning"><label class="choice"><input type="checkbox" name="override" value="1"> {% blocktranslate %}Approve as an exception (this day already has {{ max_per_day }} or more events){% endblocktranslate %}</label></div>
+    {% if can_approve %}{% if day_full %}
+      <div class="msg warning"><label class="choice"><input type="checkbox" name="override" value="1"> {% blocktranslate %}Approve as an exception (this day is full or blocked){% endblocktranslate %}</label></div>
     {% endif %}
     {% if event.flyer_status == 'pending' %}<label class="choice"><input type="checkbox" name="approve_flyer" value="1" checked> {% translate "The flyer is good too (see it below)" %}</label>{% endif %}
-    <button class="btn ok big block" name="decision" value="approve">{% icon "check" %}{% translate "Approve" %}</button>
+    <button class="btn ok big block" name="decision" value="approve">{% icon "check" %}{% translate "Approve" %}</button>{% endif %}
     <details {% if event.status == 'changes' %}open{% endif %}><summary>{% translate "Something isn't right?" %}</summary>
       <div class="field"><label for="id_comment">{% translate "Tell the church why" %}</label>
         <textarea name="comment" id="id_comment" rows="2"></textarea></div>
@@ -123,7 +125,8 @@
     {% if report.status == 'submitted' %}<span class="badge b-approved">{% translate "Report sent" %}</span>{% elif report %}<span class="badge b-changes">{% translate "Report not sent yet" %}</span>{% endif %}</h3>
   {% if report.status == 'submitted' %}
     <p class="small muted">{% translate "Sent by" %} {{ report.submitted_by }} · {{ report.submitted_at|date:"j M Y, g:i A" }}</p>
-    {% include "events/_report_stats.html" with r=report full=report.full %}
+    {% include "events/_report_stats.html" with r=report kind=event.event_type %}
+    {% if report_answers %}<ul class="facts">{% for q, a in report_answers %}<li>{% icon "message" %}<span>{{ q }}<br><strong>{{ a }}</strong></span></li>{% endfor %}</ul>{% endif %}
     {% if report.supporting_churches.all %}<p class="small"><strong>{% translate "Churches that supported" %}:</strong> {{ report.supporting_churches.all|join:", " }}</p>{% endif %}
     {% if report.fragrance %}<div class="msg info"><strong>{% icon "sparkles" %}{% translate "Fragrance" %}:</strong> {{ report.fragrance|linebreaksbr }}</div>{% endif %}
     {% if report.photos.all %}<div class="photos">{% for p in report.photos.all %}<a href="{% url 'events:report_photo' p.pk %}" target="_blank"><img src="{% url 'events:report_photo' p.pk %}?v=preview" alt=""></a>{% endfor %}</div>{% endif %}
@@ -155,7 +158,7 @@
       {% if event.expected_attendance %}<li>{% icon "users" %}<span>{% translate "Expected attendance" %}: {{ event.expected_attendance }}</span></li>{% endif %}
       {% if event.needs_support %}<li>{% icon "handshake" %}<span><strong>{% translate "Needs help from other churches" %}:</strong> {{ event.support_notes }}</span></li>{% endif %}
     </ul>
-    {% if event.description %}<p>{{ event.description|linebreaksbr }}</p>{% endif %}
+    {% if answers %}{% if answers %}<ul class="facts">{% for q, a in answers %}<li>{% icon "message" %}<span>{{ q }}<br><strong>{{ a }}</strong></span></li>{% endfor %}</ul>{% endif %}{% endif %}{% if event.description %}<p>{{ event.description|linebreaksbr }}</p>{% endif %}
     {% if same_day %}
       <p class="small"><strong>{% translate "Also that day in the region" %}:</strong>
       {% for e in same_day %}<br>{{ e.start_time|time:"g:i A" }} — {{ e.title }} ({{ e.church }}){% endfor %}</p>

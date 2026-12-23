@@ -8,6 +8,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from accounts.models import Role
+
 from . import services
 from .models import (
     ChangeRequest, Event, EventReport, EventStatus, FlyerPlan, FlyerStatus, TeamRequest,
@@ -58,10 +60,18 @@ def _church(user, today):
     return tasks
 
 
+def to_approve(user):
+    """Events this person can approve: the ones only the Overseer can approve aren't listed for the others."""
+    waiting = Event.objects.filter(status=EventStatus.SUBMITTED)
+    if user.role != Role.OVERSEER and services.overseers().exists():
+        waiting = waiting.exclude(needs_funds=True).exclude(event_type__needs_overseer=True)
+    return waiting
+
+
 def _reviewer(user):
     live = Event.objects.select_related("church", "event_type")
     tasks = []
-    for e in live.filter(status=EventStatus.SUBMITTED):
+    for e in to_approve(user).select_related("church", "event_type"):
         text = _("Approve this event (it asks for an exception)") if e.exception_requested else _("Approve this event")
         tasks.append(_task("check-circle", text, e, "warning"))
     for c in ChangeRequest.objects.filter(status=ChangeRequest.Status.PENDING,

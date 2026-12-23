@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
+<p><a class="inline-icon" href="{% url 'events:settings' %}">{% icon "chevron-left" %}{% translate "Settings" %}</a></p>
 <div class="row spread"><h1>{% translate "Users" %}</h1><a class="btn" href="{% url 'user_new' %}">{% icon "plus" %}{% translate "Add a user" %}</a></div>
 <div class="table-wrap"><table class="table">
   <tr><th>{% translate "Name" %}</th><th>{% translate "Username" %}</th><th>{% translate "Role" %}</th><th>{% translate "Church" %}</th><th></th></tr>
@@ -7,7 +8,7 @@
   <tr{% if not u.is_active %} class="muted"{% endif %}>
     <td>{{ u }}{% if u.can_manage %} <span class="badge b-submitted">{% translate "Admin" %}</span>{% endif %}{% if not u.is_active %} <span class="badge b-none">{% translate "Turned off" %}</span>{% endif %}</td>
     <td>{{ u.username }}</td><td>{{ u.get_role_display }}</td><td>{{ u.church|default:"—" }}</td>
-    <td><a href="{% url 'user_edit' u.pk %}">{% translate "Edit" %}</a></td>
+    <td class="row" style="gap:.75rem"><a href="{% url 'user_edit' u.pk %}">{% translate "Edit" %}</a>{% if u.is_active %}<a href="{% url 'user_invite' u.pk %}">{% if u.last_login %}{% translate "New password link" %}{% else %}{% translate "Invite link" %}{% endif %}</a>{% endif %}</td>
   </tr>
   {% endfor %}
 </table></div>

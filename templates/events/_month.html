@@ -12,8 +12,9 @@
   <tr>{% for d in weeks.0 %}<th>{{ d.date|date:"D" }}</th>{% endfor %}</tr>
   {% for week in weeks %}<tr>
     {% for day in week %}
-    <td class="{% if not day.in_month %}out{% endif %}{% if day.date == today %} today{% endif %}{% if day.events|length >= max_per_day and not public %} full{% endif %}">
+    <td class="{% if not day.in_month %}out{% endif %}{% if day.date == today %} today{% endif %}{% if day.events|length >= max_per_day and not public or day.blocked %} full{% endif %}">
       <div class="num">{% if user.can_create_events and not public and day.date >= today %}<a href="{% url 'events:create' %}?date={{ day.date|date:'Y-m-d' }}" title="{% translate 'Add an event' %}">{{ day.date|date:"j" }}</a>{% else %}{{ day.date|date:"j" }}{% endif %}</div>
+      {% if day.blocked %}<span class="ev other blocked" title="{{ day.blocked.reason }}">{{ day.blocked.reason }}</span>{% endif %}
       {% for e in day.events %}
         {% if public %}<a class="ev" style="border-color:{{ e.church.color }}" href="{% url 'events:public_event' e.pk %}" title="{{ e.title }} — {{ e.church }}">{{ e.start_time|time:"g:i" }} {{ e.title }}</a>
         {% elif user.sees_all_churches or e.church_id == user.church_id %}<a class="ev{% if e.status != 'approved' %} pending{% endif %}" style="border-color:{{ e.church.color }}" href="{% url 'events:detail' e.pk %}" title="{{ e.title }} — {{ e.church }} — {{ e.get_status_display }}">{{ e.start_time|time:"g:i" }} {{ e.title }}</a>
@@ -26,9 +27,10 @@
   </tr>{% endfor %}
 </table>
 <div class="cal-list">
-  {% for week in weeks %}{% for day in week %}{% if day.in_month %}{% if day.events or day.others %}
+  {% for week in weeks %}{% for day in week %}{% if day.in_month %}{% if day.events or day.others or day.blocked %}
     <div class="card agenda{% if day.date == today %} today{% endif %}{% if day.date < today %} past{% endif %}">
       <strong class="cap">{{ day.date|date:"l j" }}</strong>{% if day.events|length >= max_per_day and not public %} <span class="badge b-declined">{% translate "Full" %}</span>{% endif %}
+      {% if day.blocked %}<div class="agenda-row muted">{% icon "lock" %}<span>{% translate "Blocked" %}: {{ day.blocked.reason }}</span></div>{% endif %}
       {% for e in day.events %}<div class="agenda-row"><span class="dot" style="background:{{ e.church.color }}"></span><span class="time">{{ e.start_time|time:"g:i A" }}</span><span>
         {% if public or e.status == 'approved' and not user.sees_all_churches and e.church_id != user.church_id %}<a href="{% url 'events:public_event' e.pk %}">{{ e.title }}</a>
         {% elif user.sees_all_churches or e.church_id == user.church_id %}<a href="{% url 'events:detail' e.pk %}">{{ e.title }}</a> {% if e.status != 'approved' %}<span class="badge b-{{ e.status }}">{{ e.get_status_display }}</span>{% endif %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p><a class="inline-icon" href="{% url 'profile' %}">{% icon "chevron-left" %}{% translate "My account" %}</a></p>
+<h1>{% translate "Notifications on my phone" %}</h1>
+<p class="muted">{% translate "Be told when something needs you, even with the app closed." %}</p>
+<div class="card" id="push" data-key="{{ public_key }}" data-on="{% url 'events:phone_subscribe' %}" data-off="{% url 'events:phone_unsubscribe' %}">
+  <div data-state="ask"><button type="button" class="btn ok big block" data-push-on>{% icon "bell" %}{% translate "Turn on notifications" %}</button>
+    <p class="small muted">{% translate "Your phone will ask for permission: press Allow." %}</p></div>
+  <div data-state="on" hidden><div class="msg success">{% icon "check-circle" %}{% translate "On for this phone." %}</div>
+    <button type="button" class="btn ghost" data-push-off>{% translate "Turn off on this phone" %}</button></div>
+  <div data-state="blocked" hidden><div class="msg warning">{% translate "Notifications are blocked for this app. Allow them in your phone's settings, then come back here." %}</div></div>
+  <div data-state="iphone" hidden>
+    <h2 class="card-title">{% translate "On an iPhone, first add the app to your home screen" %}</h2>
+    <ol><li>{% translate "Open this page in Safari." %}</li><li>{% translate "Press the Share button (the square with an arrow)." %}</li><li>{% translate "Choose “Add to Home Screen”." %}</li><li>{% translate "Open the app from its new icon and come back to this page." %}</li></ol>
+    <p class="small muted">{% translate "It needs iOS 16.4 or newer. If it doesn't work, use the ntfy app below." %}</p></div>
+  <div data-state="none" hidden><div class="msg warning">{% translate "This browser can't do it. Use Chrome on Android, or the ntfy app below." %}</div></div>
+  <div data-state="failed" hidden><div class="msg error">{% translate "It didn't work. Check your internet and try again, or use the ntfy app below." %}</div></div>
+</div>
+<details class="card" id="ntfy" {% if topic %}open{% endif %}><summary>{% translate "Another way: the free ntfy app" %}</summary>
+  {% if topic %}
+  <ol><li>{% translate "Install “ntfy” from the App Store or Google Play." %}</li><li>{% translate "Press +, and paste this channel name:" %}
+    <div class="row" style="margin:.5rem 0"><code class="code">{{ topic }}</code><button type="button" class="btn ghost" data-copy="{{ topic }}" data-copied="{% translate 'Copied' %}">{% icon "copy" %}{% translate "Copy" %}</button></div></li>
+    <li>{% translate "Press Subscribe, and allow notifications." %}</li></ol>
+  <p class="small muted">{% translate "The channel is only yours: don't share it, because anybody who has it can read your notifications." %}</p>
+  <form method="post" action="{% url 'events:phone_ntfy' %}" class="row">{% csrf_token %}<button class="btn ghost">{% translate "Get a new channel" %}</button><button class="btn ghost" name="off" value="1">{% translate "Stop using ntfy" %}</button></form>
+  {% else %}
+  <p>{% translate "For phones where the button above doesn't work. The messages (event name, church and date) pass through the ntfy.sh service." %}</p>
+  <form method="post" action="{% url 'events:phone_ntfy' %}">{% csrf_token %}<button class="btn">{% translate "Use ntfy" %}</button></form>
+  {% endif %}
+</details>
+<form method="post" action="{% url 'events:phone_test' %}">{% csrf_token %}<button class="btn ghost">{% icon "send" %}{% translate "Send me a test" %}</button></form>
+{% endblock %}

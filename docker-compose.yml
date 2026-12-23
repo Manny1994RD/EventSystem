@@ -34,8 +34,8 @@ services:
       - ${BACKUP_PATH:-./backups}:/backups
     healthcheck:
       disable: true
-    # Reads the other calendars every 15 minutes; once a day makes a backup (keeping the last 14) and sends
-    # the email reminders (which do nothing while email is off).
+    # Reads the other calendars every 15 minutes; every day makes a backup (keeping the last 14) and sends
+    # the reminders (to phones, and by email when it is on).
     entrypoint: ["python", "manage.py", "scheduler"]
 
   # Optional: updates the app by itself every night when a new version is published.

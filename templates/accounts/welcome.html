@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+{% if validlink %}
+<h1>{% blocktranslate with name=form.user.first_name|default:form.user.username %}Welcome, {{ name }}!{% endblocktranslate %}</h1>
+<form method="post" class="card" style="max-width:480px">{% csrf_token %}
+  <p style="margin-top:0">{% translate "Your username is" %} <strong>{{ form.user.username }}</strong>. {% translate "Choose a password you'll remember (at least 8 characters)." %}</p>
+  <input type="hidden" name="username" value="{{ form.user.username }}" autocomplete="username">
+  {% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}
+  <div class="field"><label for="{{ form.new_password1.id_for_label }}">{% translate "Password" %}</label>{{ form.new_password1 }}{% for e in form.new_password1.errors %}<div class="error">{{ e }}</div>{% endfor %}</div>
+  <div class="field"><label for="{{ form.new_password2.id_for_label }}">{% translate "Password again" %}</label>{{ form.new_password2 }}{% for e in form.new_password2.errors %}<div class="error">{{ e }}</div>{% endfor %}</div>
+  <button class="btn ok big block">{% translate "Start" %}</button>
+</form>
+{% else %}
+<h1>{% translate "This link no longer works" %}</h1>
+<div class="card"><p style="margin-top:0">{% translate "It was already used, or a week has passed. Ask your administrator for a new one." %}</p>
+<a class="btn" href="{% url 'login' %}">{% translate "Log in" %}</a></div>
+{% endif %}
+{% endblock %}

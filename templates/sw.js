@@ -1,5 +1,5 @@
 // Lets the app open from the phone's home screen and shows a friendly page when there's no internet.
-const CACHE = "church-events-v1";
+const CACHE = "church-events-v2";
 const OFFLINE = "{{ offline_url }}";
 const ASSETS = [OFFLINE{% for a in assets %}, "{{ a }}"{% endfor %}];
 
@@ -34,4 +34,25 @@ self.addEventListener("fetch", (event) => {
       })
     );
   }
+});
+
+// A notification from the server. It must always show something, or the phone stops allowing them.
+self.addEventListener("push", (event) => {
+  let m = {};
+  try { m = event.data.json(); } catch (e) { /* shown without text */ }
+  event.waitUntil(self.registration.showNotification(m.title || "{{ brand_name|escapejs }}", {
+    body: m.body || "", icon: "{% url 'app_icon' 192 %}", data: { url: m.url || "/" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data.url, self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
+      for (const c of open) if ("navigate" in c) return c.navigate(url.href).then((w) => (w || c).focus()).catch(() => self.clients.openWindow(url.href));
+      return self.clients.openWindow(url.href);
+    })
+  );
 });

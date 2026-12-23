@@ -1,14 +1,18 @@
-"""Daily email reminders. Runs from the scheduler container; does nothing while email is off."""
+"""Daily reminders, on phones and (when it's on) by email. Runs from the scheduler container."""
+
+import datetime
 
 from django.core.management.base import BaseCommand
 from django.db.models import Q
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
-from events import emailing, services
+from events import emailing, push, services
 from events.periods import submission_period
 from events.models import (
-    SLOT_STATUSES, Church, Event, EventReport, EventStatus, FlyerPlan, FlyerStatus, ReminderLog, SiteSettings,
+    SLOT_STATUSES, ChangeRequest, Church, Event, EventReport, EventStatus, FlyerPlan, FlyerStatus, ReminderLog, SiteSettings,
+    TeamRequest,
 )
 
 DEADLINE_DAYS = (14, 7, 2, 0)
@@ -23,15 +27,67 @@ def both(fn):
 
 
 class Command(BaseCommand):
-    help = "Email reminders about the quarter deadline and flyer deadlines."
+    help = "Reminders about deadlines, and about things that have been waiting for too long."
 
     def handle(self, *args, **options):
         site = SiteSettings.load()
-        if not (site.email_ready and site.email_reminders):
-            self.stdout.write("Email reminders are off.")
-            return
-        sent = self.quarter_reminders(site) + self.flyer_reminders(site) + self.report_reminders(site)
-        self.stdout.write(f"Reminder emails sent: {sent}")
+        with push.grouped():
+            sent = self.quarter_reminders(site) + self.flyer_reminders(site) + self.report_reminders(site)
+            nudges = self.nudges(site)
+        self.stdout.write(f"Reminder emails sent: {sent}. Nudges: {nudges}")
+
+    def tell(self, users, subject, es, en, site, event=None):
+        users = list(users)
+        push.send(users, es, en, event)
+        if site.email_ready and site.email_reminders:
+            return emailing.send_to_users(users, subject, es, en, event=event, site=site)
+        return 0
+
+    def nudges(self, site):
+        """Something has waited for somebody for several days: remind them, again every few days."""
+        every = site.nudge_days
+        if not every:
+            return 0
+        now = timezone.now()
+        old = now - datetime.timedelta(days=every)
+        today = timezone.localdate()
+        count = 0
+
+        def nudge(kind, pk, since, users, event, text):
+            nonlocal count
+            times = (now - since).days // every
+            if self.once(f"nudge:{kind}:{pk}:{since:%Y%m%d}:{times}"):
+                services.notify(users, event, text, title=event.title, church=event.church, days=(now - since).days)
+                count += 1
+
+        for e in Event.objects.filter(status=EventStatus.SUBMITTED, submitted_at__lte=old, date__gte=today):
+            nudge("event", e.pk, e.submitted_at, services.approvers(e), e,
+                  gettext_lazy("“%(title)s” (%(church)s) has been waiting for your approval for %(days)s days."))
+        for c in ChangeRequest.objects.filter(status=ChangeRequest.Status.PENDING, requested_at__lte=old,
+                                              event__date__gte=today).select_related("event__church"):
+            nudge("change", c.pk, c.requested_at, services.reviewers(), c.event,
+                  gettext_lazy("The change to “%(title)s” (%(church)s) has been waiting for your answer for %(days)s days."))
+        for e in Event.objects.filter(status__in=SLOT_STATUSES, flyer_status=FlyerStatus.PENDING, date__gte=today):
+            flyer = e.latest_flyer
+            if flyer and flyer.uploaded_at <= old:
+                nudge("flyer", flyer.pk, flyer.uploaded_at, services.reviewers(), e,
+                      gettext_lazy("The flyer for “%(title)s” (%(church)s) has been waiting for your OK for %(days)s days."))
+        S = TeamRequest.Status
+        for r in TeamRequest.objects.filter(status__in=[S.WAITING, S.FORM_SENT, S.FORM_BACK], updated_at__lte=old,
+                                            event__status=EventStatus.APPROVED,
+                                            event__date__gte=today).select_related("event__church"):
+            if r.status == S.FORM_SENT:
+                users = services.church_users(r.event.church)
+                text = gettext_lazy("The sponsorship form for “%(title)s” has been waiting for you for %(days)s days.")
+            elif r.kind == TeamRequest.Kind.MEDIA:
+                answered = r.replies.exclude(available=None).values_list("user_id", flat=True)
+                users = services.or_reviewers(services.media_team()).exclude(pk__in=answered)
+                text = gettext_lazy("“%(title)s” (%(church)s) is still waiting for the media team. Can you go?")
+            else:
+                users = services.or_reviewers(services.funds_team())
+                text = gettext_lazy("“%(title)s” (%(church)s) has been waiting for an answer about its funds for %(days)s days.")
+            nudge("team", r.pk, r.updated_at, users, r.event, text)
+        return count
 
     def once(self, key):
         _obj, created = ReminderLog.objects.get_or_create(key=key)
@@ -66,7 +122,7 @@ class Command(BaseCommand):
 
             es, en = both(text)
             subject = both(lambda: _("Reminder: events due %(d)s") % {"d": deadline})
-            sent += emailing.send_to_users(services.church_users(church), subject, es, en, site=site)
+            sent += self.tell(services.church_users(church), subject, es, en, site)
         return sent
 
     def flyer_reminders(self, site):
@@ -94,13 +150,11 @@ class Command(BaseCommand):
             subject = both(lambda: _("Flyer reminder: %(title)s") % params)
             users = (services.or_reviewers(services.designers()) if event.flyer_status == FlyerStatus.DESIGNER
                      else services.church_users(event.church))
-            sent += emailing.send_to_users(users, subject, es, en, event=event, site=site)
+            sent += self.tell(users, subject, es, en, site, event)
         return sent
 
     def report_reminders(self, site):
         """The day after an event, and again a week later, if the post-event report hasn't been sent."""
-        import datetime
-
         today = timezone.localdate()
         sent = 0
         for days in (1, 7):
@@ -114,6 +168,5 @@ class Command(BaseCommand):
                 es, en = both(lambda: _("Please send the post-event report for “%(title)s” (%(date)s): attendance, "
                                         "invites, cost, the fragrance and photos.") % params)
                 subject = both(lambda: _("Post-event report: %(title)s") % params)
-                sent += emailing.send_to_users(services.church_users(event.church), subject, es, en,
-                                               event=event, site=site)
+                sent += self.tell(services.church_users(event.church), subject, es, en, site, event)
         return sent

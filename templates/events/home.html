@@ -8,6 +8,8 @@
   {% if user.can_create_events %}<a class="btn big" href="{% url 'events:create' %}">{% icon "plus" %}{% translate "Add an event" %}</a>{% endif %}
 </div>
 
+{% if phone_off %}<div class="card row spread" data-dismiss="phone-card"><a class="row link-card" style="flex:1;flex-wrap:nowrap" href="{% url 'events:phone' %}"><span class="task-icon">{% icon "bell" %}</span><span class="task-text"><strong>{% translate "Turn on notifications on your phone" %}</strong><span class="small muted">{% translate "So nothing waits because nobody saw it." %}</span></span></a><button type="button" class="btn ghost" aria-label="{% translate 'Hide' %}">{% icon "x" %}</button></div>{% endif %}
+{% if to_approve > 1 %}<a class="btn ok big block" style="margin-bottom:1rem" href="{% url 'events:approve_many' %}">{% icon "check" %}{% blocktranslate with n=to_approve %}Review the {{ n }} events on one page{% endblocktranslate %}</a>{% endif %}
 {% for group in groups %}
 <section class="card">
   <h2 class="card-title">{{ group.title }} <span class="count">{{ group.tasks|length }}</span></h2>

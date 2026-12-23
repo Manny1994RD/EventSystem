@@ -1,4 +1,4 @@
-"""The background container: calendars every 15 minutes, backup and email reminders once a day."""
+"""The background container: calendars every 15 minutes, a backup every night and reminders every morning."""
 
 import time
 import traceback
@@ -11,21 +11,25 @@ from django.utils import timezone
 from events.extcal import SYNC_EVERY_MINUTES
 from events.models import SiteSettings
 
+REMINDERS_FROM_HOUR = 8  # phones shouldn't ring in the middle of the night
+
 
 class Command(BaseCommand):
-    help = "Runs forever: syncs calendars, makes the daily backup and sends the email reminders."
+    help = "Runs forever: syncs calendars, makes the daily backup and sends the reminders."
 
     def handle(self, *args, **options):
-        last_day = None
+        last_backup = last_reminders = None
         while True:
             SiteSettings.clear_cache()
             close_old_connections()
             self.run("sync_calendars")
-            today = timezone.localdate()
-            if today != last_day:
+            now = timezone.localtime()
+            if now.date() != last_backup:
                 self.run("backup", "--keep", "14")
+                last_backup = now.date()
+            if now.date() != last_reminders and now.hour >= REMINDERS_FROM_HOUR:
                 self.run("send_reminders")
-                last_day = today
+                last_reminders = now.date()
             time.sleep(SYNC_EVERY_MINUTES * 60)
 
     def run(self, *command):

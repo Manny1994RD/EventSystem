@@ -44,7 +44,7 @@ class Command(BaseCommand):
             return
         types = {t.name_en: t for t in EventType.objects.all()}
         today = timezone.localdate()
-        reviewer = User.objects.get(username="regional")
+        reviewer = User.objects.get(username="overseer")
 
         def event(church, title, kind, days, action="approve", hour=18, **extra):
             e = Event.objects.create(
@@ -54,7 +54,7 @@ class Command(BaseCommand):
                 created_by=reps[church], **extra)
             if action != "draft":
                 services.submit_event(e, reps[church])
-            if action == "approve":
+            if action == "approve" and e.status == "submitted":
                 services.review_event(e, reviewer, "approve")
             return e
 

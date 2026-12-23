@@ -1,12 +1,10 @@
 {% load i18n %}
 <div class="stats">
   <div><span>{{ r.members_attended }}</span>{% translate "members" %}</div>
-  <div><span>{{ r.supporters_attended }}</span>{% translate "from other churches" %}</div>
-  {% if full %}
-  <div><span>{{ r.members_supporting }}</span>{% translate "supported" %}</div>
-  <div><span>{{ r.fruits }}</span>{% translate "fruits" %}</div>
-  <div><span>{{ r.bible_studies }}</span>{% translate "Bible studies" %}</div>
-  {% endif %}
-  <div><span>{{ r.invites }}</span>{% translate "invites" %}</div>
-  <div><span>RD${{ r.cost|floatformat:"0g" }}</span>{% translate "cost" %}</div>
+  {% if "supporters_attended" in kind.result_fields %}<div><span>{{ r.supporters_attended }}</span>{% translate "from other churches" %}</div>{% endif %}
+  {% if "members_supporting" in kind.result_fields %}<div><span>{{ r.members_supporting }}</span>{% translate "supported" %}</div>{% endif %}
+  {% if "fruits" in kind.result_fields %}<div><span>{{ r.fruits }}</span>{% translate "fruits" %}</div>{% endif %}
+  {% if "bible_studies" in kind.result_fields %}<div><span>{{ r.bible_studies }}</span>{% translate "Bible studies" %}</div>{% endif %}
+  {% if "invites" in kind.result_fields %}<div><span>{{ r.invites }}</span>{% translate "invites" %}</div>{% endif %}
+  {% if "cost" in kind.result_fields %}<div><span>RD${{ r.cost|floatformat:"0g" }}</span>{% translate "cost" %}</div>{% endif %}
 </div>

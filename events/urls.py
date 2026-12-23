@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import reports, team_views, views
+from . import phone_views, reports, settings_views, team_views, views
 
 app_name = "events"
 
@@ -11,6 +11,8 @@ urlpatterns = [
     path("events/new/", views.event_create, name="create"),
     path("events/submit-all/", views.submit_all, name="submit_all"),
     path("events/<int:pk>/", views.event_detail, name="detail"),
+    path("events/<int:pk>/open/", views.open_event, name="open"),
+    path("approve/", views.approve_many, name="approve_many"),
     path("events/<int:pk>/edit/", views.event_edit, name="edit"),
     path("events/<int:pk>/delete/", views.event_delete, name="delete"),
     path("events/<int:pk>/submit/", views.event_submit, name="submit"),
@@ -36,15 +38,36 @@ urlpatterns = [
     path("events/<int:pk>/funds/<str:which>/", team_views.funds_file, name="funds_file"),
     path("events/<int:pk>/template/", team_views.template_save, name="template_save"),
     path("templates/", team_views.templates, name="templates"),
+    path("templates/new/", team_views.template_edit, name="template_new"),
+    path("templates/<int:pk>/", team_views.template_edit, name="template_edit"),
     path("templates/<int:pk>/delete/", team_views.template_delete, name="template_delete"),
     path("calendar/", views.calendar_view, name="calendar"),
     path("calendar/day/", views.day_check, name="day_check"),
     path("public/", views.public_calendar, name="public_calendar"),
     path("public/tv/", views.tv, name="tv"),
     path("public/event/<int:pk>/", views.public_event, name="public_event"),
+    path("phone/", phone_views.page, name="phone"),
+    path("phone/subscribe/", phone_views.subscribe, name="phone_subscribe"),
+    path("phone/unsubscribe/", phone_views.unsubscribe, name="phone_unsubscribe"),
+    path("phone/ntfy/", phone_views.ntfy, name="phone_ntfy"),
+    path("phone/test/", phone_views.test, name="phone_test"),
     path("notifications/", views.notifications, name="notifications"),
     path("notifications/<int:pk>/", views.notification_open, name="notification_open"),
-    path("settings/", views.settings_home, name="settings"),
+    path("settings/", settings_views.home, name="settings"),
+    path("settings/rules/", settings_views.rules, name="rules"),
+    path("settings/churches/", settings_views.churches, name="churches"),
+    path("settings/dates/", settings_views.dates, name="dates"),
+    path("settings/quarters/<int:pk>/", settings_views.quarter_edit, name="quarter_edit"),
+    path("settings/blocked/new/", settings_views.blocked_edit, name="blocked_new"),
+    path("settings/blocked/<int:pk>/", settings_views.blocked_edit, name="blocked_edit"),
+    path("settings/blocked/<int:pk>/delete/", settings_views.blocked_delete, name="blocked_delete"),
+    path("settings/types/", settings_views.types, name="types"),
+    path("settings/types/new/", settings_views.type_edit, name="type_new"),
+    path("settings/types/<int:pk>/", settings_views.type_edit, name="type_edit"),
+    path("settings/types/<int:type_pk>/questions/new/", settings_views.question_edit, name="question_new"),
+    path("settings/types/<int:type_pk>/questions/<int:pk>/", settings_views.question_edit, name="question_edit"),
+    path("settings/media/new/", settings_views.media_option_edit, name="media_new"),
+    path("settings/media/<int:pk>/", settings_views.media_option_edit, name="media_edit"),
     path("settings/email/", views.email_settings, name="email_settings"),
     path("settings/calendars/", team_views.calendars, name="calendars"),
     path("settings/calendars/new/", team_views.calendar_edit, name="external_new"),
@@ -54,10 +77,6 @@ urlpatterns = [
     path("settings/look/", views.look_settings, name="look_settings"),
     path("settings/churches/new/", views.church_edit, name="church_new"),
     path("settings/churches/<int:pk>/", views.church_edit, name="church_edit"),
-    path("settings/types/new/", views.event_type_edit, name="type_new"),
-    path("settings/types/<int:pk>/", views.event_type_edit, name="type_edit"),
-    path("settings/types/<int:pk>/full-report/", views.event_type_toggle_report, name="type_toggle_report"),
-    path("settings/quarters/<int:pk>/", views.quarter_edit, name="quarter_edit"),
     # Pages from before everything moved into four tabs, so old bookmarks and emails keep working.
     *[path(old, RedirectView.as_view(pattern_name=new)) for old, new in [
         ("review/", "events:home"), ("review/flyers/", "events:home"), ("designer/", "events:home"),

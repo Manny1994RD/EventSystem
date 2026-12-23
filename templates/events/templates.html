@@ -1,15 +1,15 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
 <p><a class="inline-icon" href="{% url 'events:list' %}">{% icon "chevron-left" %}{% translate "Events" %}</a></p>
-<h1>{% translate "Templates" %}</h1>
+<div class="page-head"><h1>{% translate "Templates" %}</h1>{% if user.can_create_events %}<a class="btn" href="{% url 'events:template_new' %}">{% icon "plus" %}{% translate "New template" %}</a>{% endif %}</div>
 <p class="muted">{% translate "For events you repeat. Everything is filled in, even the flyer: you only pick the date." %}</p>
 {% for t, can_delete in rows %}
 <div class="card row spread">
   <span><strong>{{ t.name }}</strong><br><span class="small muted">{% if t.church %}{{ t.church }}{% else %}{% translate "For all churches" %}{% endif %}</span></span>
   <span class="row">{% if user.can_create_events %}<a class="btn" href="{% url 'events:create' %}?template={{ t.pk }}">{% icon "plus" %}{% translate "Use it" %}</a>{% endif %}
-  {% if can_delete %}<form method="post" action="{% url 'events:template_delete' t.pk %}">{% csrf_token %}<button class="btn ghost" data-confirm="{% translate 'Delete this template?' %}" aria-label="{% translate 'Delete' %}">{% icon "trash" %}</button></form>{% endif %}</span>
+  {% if can_delete %}<a class="btn ghost" href="{% url 'events:template_edit' t.pk %}" aria-label="{% translate 'Edit' %}">{% icon "edit" %}</a><form method="post" action="{% url 'events:template_delete' t.pk %}">{% csrf_token %}<button class="btn ghost" data-confirm="{% translate 'Delete this template?' %}" aria-label="{% translate 'Delete' %}">{% icon "trash" %}</button></form>{% endif %}</span>
 </div>
 {% empty %}
-<div class="card empty"><p>{% translate "No templates yet. Open an event you do often and press “Save as a template”, or tick the box when you add one." %}</p></div>
+<div class="card empty"><p>{% translate "No templates yet. Press “New template”, or open an event you do often and press “Save as a template”." %}</p></div>
 {% endfor %}
 {% endblock %}

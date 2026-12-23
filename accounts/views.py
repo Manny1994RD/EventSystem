@@ -1,12 +1,18 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.views import PasswordResetConfirmView
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse, reverse_lazy
 from django.utils import translation
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.encoding import force_bytes
+from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from django.contrib.auth import login
@@ -78,10 +84,45 @@ def user_edit(request, pk=None):
         if target and target.pk == request.user.pk and not form.cleaned_data["is_active"]:
             messages.error(request, _("You can't turn off your own account."))
         else:
-            form.save()
+            saved = form.save()
             messages.success(request, _("User saved."))
+            if not target and not saved.has_usable_password():
+                return redirect("user_invite", pk=saved.pk)
             return redirect("users")
     return render(request, "accounts/user_form.html", {"form": form, "target": target})
+
+
+@manager_required
+@never_cache
+def invite(request, pk):
+    """A link for a new person, or for somebody who forgot their password. Works once, for a week."""
+    target = get_object_or_404(User, pk=pk, is_active=True)
+    if target.is_superuser and not request.user.is_superuser:
+        raise PermissionDenied
+    path = reverse("welcome", args=[urlsafe_base64_encode(force_bytes(target.pk)),
+                                    default_token_generator.make_token(target)])
+    link = settings.APP_URL + path if settings.APP_URL else request.build_absolute_uri(path)
+    with translation.override(target.language or "es"):
+        text = _("Hello %(name)s! This is your link to the church events app. Open it, choose your password and "
+                 "you're in. Your username is %(username)s. %(link)s") % {
+            "name": target.first_name or target.username, "username": target.username, "link": link}
+    return render(request, "accounts/invite.html", {"target": target, "link": link, "text": text})
+
+
+class Welcome(PasswordResetConfirmView):
+    """Where an invite link leads: choose a password, and straight in."""
+
+    template_name = "accounts/welcome.html"
+    success_url = reverse_lazy("events:phone")
+    post_reset_login = True
+
+    def dispatch(self, *args, **kwargs):
+        user = self.get_user(kwargs["uidb64"])
+        if user is not None and not user.is_active:
+            kwargs["token"] = "off"  # turned-off accounts can't come back in with an old link
+        elif user is not None:
+            translation.activate(user.language or "es")
+        return super().dispatch(*args, **kwargs)
 
 
 def setup(request):
