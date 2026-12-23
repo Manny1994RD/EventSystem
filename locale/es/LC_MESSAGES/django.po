@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 19:22-0400\n"
+"POT-Creation-Date: 2026-12-23 19:33-0400\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1627,6 +1627,12 @@ msgstr "Configuración"
 msgid "Users, churches, event types, calendars and rules."
 msgstr "Usuarios, iglesias, tipos de evento, calendarios y reglas."
 
+msgid "Who approves what"
+msgstr "Quién aprueba qué"
+
+msgid "Which events are automatic, and which are big."
+msgstr "Qué eventos son automáticos y cuáles son grandes."
+
 msgid "Notifications on my phone"
 msgstr "Notificaciones en mi teléfono"
 
@@ -2008,6 +2014,32 @@ msgstr ""
 
 msgid "Type of event"
 msgstr "Tipo de evento"
+
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "nobody has to approve it, if the day is free."
+msgstr "nadie tiene que aprobarlo, si el día está libre."
+
+msgid "Rep or Overseer"
+msgstr "Representante o Supervisor"
+
+msgid "either one can approve it."
+msgstr "cualquiera de los dos puede aprobarlo."
+
+msgid "Overseer only"
+msgstr "Solo el Supervisor"
+
+msgid "for big events."
+msgstr "para eventos grandes."
+
+msgid ""
+"Events that ask for funds always go to the Overseer. Events already waiting "
+"still need somebody to approve them, even if you choose Automatic."
+msgstr ""
+"Los eventos que piden fondos siempre van al Supervisor. Los que ya están "
+"esperando todavía necesitan que alguien los apruebe, aunque elija "
+"Automático."
 
 msgid "Approve events"
 msgstr "Aprobar eventos"

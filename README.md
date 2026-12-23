@@ -31,6 +31,7 @@ If nobody has a job yet (for example, no designer), its tasks go to the Regional
 ## Make it yours (Settings)
 
 - **Event types:** for each one, choose what it usually needs, how long it lasts, whether it must have a flyer, which results to ask for and who approves it. Add **your own questions** ("How many people donated blood?"); number answers add up in Results.
+- **Who approves what:** one page to choose, for each event type, Automatic, Rep or Overseer, or Overseer only (big events). The Overseer can open it from My account.
 - **Templates:** make one from scratch, or save an event you do often.
 - **Deadlines and blocked days:** close days for feasts or regional meetings.
 - **Media team:** edit the list of what it can do.

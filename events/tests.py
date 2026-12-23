@@ -1169,6 +1169,21 @@ class ApprovalRuleTests(Base):
         services.reviewer_update(e, self.regional, old)
         self.assertEqual(e.status, EventStatus.SUBMITTED)
 
+    def test_overseer_and_admins_choose_who_approves_each_type(self):
+        url, field = reverse("events:approvals"), f"type_{self.type.pk}"
+        self.regional.is_app_admin = False
+        self.regional.save()
+        for user in (self.rep, self.regional):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post(url, {field: "auto"}).status_code, 403)
+        self.client.force_login(self.overseer)
+        self.assertContains(self.client.get(url), field)
+        for choice, expected in (("auto", (True, False)), ("overseer", (False, True)), ("junk", (False, True)),
+                                 ("anyone", (False, False))):
+            self.client.post(url, {field: choice})
+            self.type.refresh_from_db()
+            self.assertEqual((self.type.auto_approve, self.type.needs_overseer), expected)
+
     def test_approve_many_at_once(self):
         a = self.event(self.santiago, self.rep, submit=True)
         b = self.event(self.vega, self.leader_vega, submit=True)

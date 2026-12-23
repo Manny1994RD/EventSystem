@@ -5,6 +5,8 @@
 <div class="link-grid">
 <a class="card row spread link-card" href="{% url 'events:types' %}"><span class="task-icon">{% icon "star" %}</span>
   <span class="task-text"><strong>{% translate "Event types" %}</strong><span class="small muted">{% translate "What each kind of event needs, asks and reports, and who approves it." %}</span></span>{% if counts.types %}<span class="count">{{ counts.types }}</span>{% endif %}{% icon "chevron-right" %}</a>
+<a class="card row spread link-card" href="{% url 'events:approvals' %}"><span class="task-icon">{% icon "check-circle" %}</span>
+  <span class="task-text"><strong>{% translate "Who approves what" %}</strong><span class="small muted">{% translate "Which events are automatic, and which are big." %}</span></span>{% icon "chevron-right" %}</a>
 <a class="card row spread link-card" href="{% url 'events:templates' %}"><span class="task-icon">{% icon "copy" %}</span>
   <span class="task-text"><strong>{% translate "Templates" %}</strong><span class="small muted">{% translate "Events you repeat, already filled in." %}</span></span>{% if counts.templates %}<span class="count">{{ counts.templates }}</span>{% endif %}{% icon "chevron-right" %}</a>
 <a class="card row spread link-card" href="{% url 'events:dates' %}"><span class="task-icon">{% icon "calendar" %}</span>

@@ -61,6 +61,7 @@ urlpatterns = [
     path("settings/blocked/new/", settings_views.blocked_edit, name="blocked_new"),
     path("settings/blocked/<int:pk>/", settings_views.blocked_edit, name="blocked_edit"),
     path("settings/blocked/<int:pk>/delete/", settings_views.blocked_delete, name="blocked_delete"),
+    path("settings/approvals/", settings_views.approvals, name="approvals"),
     path("settings/types/", settings_views.types, name="types"),
     path("settings/types/new/", settings_views.type_edit, name="type_new"),
     path("settings/types/<int:pk>/", settings_views.type_edit, name="type_edit"),

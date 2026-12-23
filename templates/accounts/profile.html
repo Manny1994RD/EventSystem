@@ -3,6 +3,7 @@
 <h1>{% translate "My account" %}</h1>
 <p class="muted">{{ user.get_role_display }}{% if user.church %} · {{ user.church }}{% endif %} · {% translate "Username" %}: <strong>{{ user.username }}</strong></p>
 {% if user.can_manage %}<a class="card row spread link-card" href="{% url 'events:settings' %}"><span><strong>{% icon "sliders" %}{% translate "Settings" %}</strong><br><span class="small muted">{% translate "Users, churches, event types, calendars and rules." %}</span></span>{% icon "chevron-right" %}</a>{% endif %}
+{% if user.role == 'overseer' and not user.can_manage %}<a class="card row spread link-card" href="{% url 'events:approvals' %}"><span><strong>{% icon "check-circle" %}{% translate "Who approves what" %}</strong><br><span class="small muted">{% translate "Which events are automatic, and which are big." %}</span></span>{% icon "chevron-right" %}</a>{% endif %}
 <a class="card row spread link-card" href="{% url 'events:phone' %}"><span><strong>{% icon "bell" %}{% translate "Notifications on my phone" %}</strong><br><span class="small muted">{% translate "Be told when something needs you, even with the app closed." %}</span></span>{% icon "chevron-right" %}</a>
 <div class="grid">
   <form method="post" class="card">{% csrf_token %}

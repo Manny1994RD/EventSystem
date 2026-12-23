@@ -1,13 +1,15 @@
 """Settings: one small page per subject, so nobody faces everything at once."""
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from accounts.models import User
+from accounts.models import Role, User
 
 from .forms import (
     BlockedDateForm, EventTypeForm, MediaOptionForm, QuarterDeadlineForm, QuestionForm, SiteSettingsForm,
@@ -98,6 +100,31 @@ def types(request):
         "types": sorted(EventType.objects.annotate(n_questions=Count("questions")),
                         key=lambda t: (not t.is_active, str(t))),
         "media": MediaOption.objects.all()})
+
+
+APPROVAL_CHOICES = {  # choice: (auto_approve, needs_overseer)
+    "auto": (True, False),
+    "anyone": (False, False),
+    "overseer": (False, True),
+}
+
+
+@login_required
+def approvals(request):
+    """Who approves each kind of event, all on one page. The Overseer can use it without being an admin."""
+    if not (request.user.can_manage or request.user.role == Role.OVERSEER):
+        raise PermissionDenied
+    kinds = sorted(EventType.objects.filter(is_active=True), key=str)
+    if request.method == "POST":
+        for kind in kinds:
+            choice = APPROVAL_CHOICES.get(request.POST.get(f"type_{kind.pk}"))
+            if choice and choice != (kind.auto_approve, kind.needs_overseer):
+                kind.auto_approve, kind.needs_overseer = choice
+                kind.save(update_fields=["auto_approve", "needs_overseer"])
+        messages.success(request, _("Settings saved."))
+        return redirect("events:approvals")
+    return render(request, "events/approvals.html", {"rows": [
+        (k, "auto" if k.auto_approve else "overseer" if k.needs_overseer else "anyone") for k in kinds]})
 
 
 @manager_required

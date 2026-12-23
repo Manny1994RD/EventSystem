@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<p>{% if user.can_manage %}<a class="inline-icon" href="{% url 'events:settings' %}">{% icon "chevron-left" %}{% translate "Settings" %}</a>{% else %}<a class="inline-icon" href="{% url 'events:home' %}">{% icon "chevron-left" %}{% translate "Home" %}</a>{% endif %}</p>
+<h1>{% translate "Who approves what" %}</h1>
+<ul class="muted tight">
+  <li><strong>{% translate "Automatic" %}:</strong> {% translate "nobody has to approve it, if the day is free." %}</li>
+  <li><strong>{% translate "Rep or Overseer" %}:</strong> {% translate "either one can approve it." %}</li>
+  <li><strong>{% translate "Overseer only" %}:</strong> {% translate "for big events." %}</li>
+</ul>
+<p class="small muted">{% translate "Events that ask for funds always go to the Overseer. Events already waiting still need somebody to approve them, even if you choose Automatic." %}</p>
+<form method="post">{% csrf_token %}
+  <div class="card">{% for t, choice in rows %}
+    <div class="approval-row" role="radiogroup" aria-labelledby="kind-{{ t.pk }}"><strong class="inline-icon" id="kind-{{ t.pk }}">{% icon t.icon %}{{ t }}</strong>
+      <div class="segmented"><label><input type="radio" name="type_{{ t.pk }}" value="auto" {% if choice == "auto" %}checked{% endif %}><span>{% translate "Automatic" %}</span></label><label><input type="radio" name="type_{{ t.pk }}" value="anyone" {% if choice == "anyone" %}checked{% endif %}><span>{% translate "Rep or Overseer" %}</span></label><label><input type="radio" name="type_{{ t.pk }}" value="overseer" {% if choice == "overseer" %}checked{% endif %}><span>{% translate "Overseer only" %}</span></label></div></div>
+  {% endfor %}</div>
+  <div class="card sticky-bar"><button class="btn ok big block">{% icon "check" %}{% translate "Save" %}</button></div>
+</form>
+{% endblock %}
