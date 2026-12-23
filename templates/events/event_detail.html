@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n %}
 {% block title %}{{ event.title }}{% endblock %}
 {% block content %}
-<p><a class="inline-icon" href="{% url 'events:list' %}?span=quarter&on={{ event.date|date:'Y-m-d' }}">{% icon "chevron-left" %}{% translate "Events" %}</a></p>
+<p class="back"><a class="inline-icon" href="{% url 'events:list' %}?span=quarter&on={{ event.date|date:'Y-m-d' }}">{% icon "chevron-left" %}{% translate "Events" %}</a></p>
 <div class="page-head">
   <div>
     <h1>{{ event.title }}</h1>
@@ -61,7 +61,7 @@
 
 {% if change %}
 <div class="card attention" id="change">
-  <h3>{% icon "hourglass" %}{% translate "Change requested" %} — {{ change.requested_by }}, {{ change.requested_at|date:"j M, g:i A" }}</h3>
+  <h3 class="one">{% icon "hourglass" %}<span>{% translate "Change requested" %} — {{ change.requested_by }}, {{ change.requested_at|date:"j M, g:i A" }}</span></h3>
   <ul>
     {% if change.cancel %}<li><strong>{% translate "Cancel this event" %}</strong></li>{% endif %}
     {% if change.new_date %}<li>{% translate "New date" %}: {{ event.date|date:"j M Y" }} → <strong>{{ change.new_date|date:"j M Y" }}</strong></li>{% endif %}
@@ -72,8 +72,8 @@
   <p><strong>{% translate "Reason" %}:</strong> {{ change.reason }}</p>
   {% if user.is_reviewer %}
   <form method="post" action="{% url 'events:change_decide' change.pk %}">{% csrf_token %}
-    <div class="field"><label>{% translate "Comment (optional)" %}</label><input type="text" name="comment"></div>
-    <label class="small"><input type="checkbox" name="override" value="1"> {% translate "Approve as an exception if the new day is full" %}</label>
+    <div class="field"><label for="id_change_comment">{% translate "Comment (optional)" %}</label><input type="text" name="comment" id="id_change_comment"></div>
+    <label class="choice"><input type="checkbox" name="override" value="1"> {% translate "Approve as an exception if the new day is full" %}</label>
     <div class="row" style="margin-top:.5rem">
       <button class="btn ok" name="decision" value="approve">{% icon "check" %}{% translate "Approve change" %}</button>
       <button class="btn bad" name="decision" value="decline">{% icon "x" %}{% translate "Don't approve" %}</button>
@@ -187,15 +187,15 @@
     {% if can_review_flyer %}
       <form method="post" action="{% url 'events:flyer_review' event.pk %}" class="stack">{% csrf_token %}
         <button class="btn ok block" name="decision" value="approve">{% icon "check" %}{% translate "Approve flyer" %}</button>
-        <div class="field"><label>{% translate "Or: what needs to be adjusted?" %}</label><textarea name="notes" rows="2"></textarea></div>
+        <div class="field"><label for="id_flyer_notes">{% translate "Or: what needs to be adjusted?" %}</label><textarea id="id_flyer_notes" name="notes" rows="2"></textarea></div>
         <button class="btn warn block" name="decision" value="designer">{% icon "brush" %}{% translate "Send to graphic designer" %}</button>
       </form>
     {% endif %}
 
     {% if can_upload_flyer and not event.is_past %}
       <form method="post" enctype="multipart/form-data" action="{% url 'events:flyer_upload' event.pk %}" style="margin-top:1rem">{% csrf_token %}
-        <label>{% if event.flyer_status == 'designer' and not own %}{% translate "Upload the finished flyer" %}{% elif event.latest_flyer %}{% translate "Upload a new version" %}{% else %}{% translate "Upload the flyer" %}{% endif %}</label>
-        <input type="file" name="file" accept="image/*,application/pdf" required>
+        <label for="id_flyer_file">{% if event.flyer_status == 'designer' and not own %}{% translate "Upload the finished flyer" %}{% elif event.latest_flyer %}{% translate "Upload a new version" %}{% else %}{% translate "Upload the flyer" %}{% endif %}</label>
+        <input type="file" name="file" id="id_flyer_file" accept="image/*,application/pdf" required>
         <button class="btn block" style="margin-top:.5rem">{% icon "upload" %}{% translate "Upload" %}</button>
       </form>
     {% endif %}

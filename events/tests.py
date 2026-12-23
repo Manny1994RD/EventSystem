@@ -3,6 +3,7 @@ import shutil
 import tempfile
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import translation
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -1436,3 +1437,29 @@ class InviteTests(Base):
         self.assertNotEqual(self.client.get(path).status_code, 302)
         self.client.force_login(self.rep)
         self.assertEqual(self.client.get(reverse("user_invite", args=[self.overseer.pk])).status_code, 403)
+
+
+class DesignTests(TestCase):
+    def test_white_text_stays_readable_on_any_brand_color(self):
+        from .branding import readable_brand
+        self.assertEqual(readable_brand("#1e3a8a"), "#1e3a8a")
+        self.assertEqual(readable_brand("#7c3aed"), "#7c3aed")
+        for color in ("#ffff00", "#ffffff", "#8ee4af"):
+            r, g, b = (int(readable_brand(color)[i:i + 2], 16) for i in (1, 3, 5))
+            self.assertLess(0.2126 * r + 0.7152 * g + 0.0722 * b, 130)
+
+    def test_styles_are_complete_and_change_address_when_they_change(self):
+        from pathlib import Path
+
+        from django.conf import settings
+        css = Path(settings.BASE_DIR, "static/css/app.css").read_text()
+        self.assertEqual(css.count("{"), css.count("}"))
+        page = self.client.get("/public/")
+        self.assertRegex(page.content.decode(), r"css/app\.css\?v=[0-9a-f]{10}")
+        self.assertNotContains(page, "fonts.googleapis.com")
+
+    def test_money_is_written_the_dominican_way_in_spanish(self):
+        from django.template import Context, Template
+        with translation.override("es"):
+            text = Template("{{ n|floatformat:'2g' }}").render(Context({"n": 5000}))
+        self.assertEqual(text, "5,000.00")

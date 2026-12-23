@@ -1,14 +1,32 @@
+import functools
+import hashlib
+
+from django.contrib.staticfiles import finders
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
+from .branding import readable_brand
 from .models import SiteSettings
+
+
+@functools.lru_cache(maxsize=1)
+def design_version():
+    """Changes when the styles or scripts change, so an update never shows with the old look."""
+    digest = hashlib.sha1()
+    for name in ("css/app.css", "js/app.js"):
+        path = finders.find(name)
+        if path:
+            with open(path, "rb") as fh:
+                digest.update(fh.read())
+    return digest.hexdigest()[:10]
 
 
 def brand(request):
     site = SiteSettings.load()
     return {
+        "design_version": design_version(),
         "brand_name": site.app_name or _("Church Events"),
-        "brand_color": site.brand_color or "#1e3a8a",
+        "brand_color": readable_brand(site.brand_color),
         "brand_logo": reverse("brand_logo") + f"?v={site.logo.name.split('/')[-1]}" if site.logo else "",
     }
 

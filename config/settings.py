@@ -122,6 +122,7 @@ LOGIN_REDIRECT_URL = "events:home"
 LOGOUT_REDIRECT_URL = "login"
 
 LANGUAGE_CODE = "es"
+FORMAT_MODULE_PATH = "config.formats"
 LANGUAGES = [("es", _("Spanish")), ("en", _("English"))]
 LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = os.environ.get("TIME_ZONE", "America/Santo_Domingo")

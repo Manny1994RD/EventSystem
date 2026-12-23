@@ -3,8 +3,8 @@
   <div class="row spread">
     <h2 style="margin:0">{% icon "star" %}{% translate "Coming up — invite someone!" %}</h2>
     {% if slides|length > 1 %}<div class="row" style="gap:.4rem">
-      <button type="button" class="btn ghost slide-prev" aria-label="{% translate 'Previous' %}">‹</button>
-      <button type="button" class="btn ghost slide-next" aria-label="{% translate 'Next' %}">›</button>
+      <button type="button" class="btn ghost slide-prev" aria-label="{% translate 'Previous' %}">{% icon "chevron-left" %}</button>
+      <button type="button" class="btn ghost slide-next" aria-label="{% translate 'Next' %}">{% icon "chevron-right" %}</button>
     </div>{% endif %}
   </div>
   {% if slides %}

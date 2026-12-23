@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
-<p><a class="inline-icon" href="{% url 'events:home' %}">{% icon "chevron-left" %}{% translate "Home" %}</a></p>
+<p class="back"><a class="inline-icon" href="{% url 'events:home' %}">{% icon "chevron-left" %}{% translate "Home" %}</a></p>
 <h1>{% translate "Approve events" %}</h1>
 {% if total %}
 <p class="muted">{% translate "The ones with nothing to think about are already ticked. Check the rest, then approve them all at once." %}</p>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
-<p><a class="inline-icon" href="{% url 'events:list' %}">{% icon "chevron-left" %}{% translate "Events" %}</a></p>
+<p class="back"><a class="inline-icon" href="{% url 'events:list' %}">{% icon "chevron-left" %}{% translate "Events" %}</a></p>
 <div class="page-head"><h1>{% translate "Templates" %}</h1>{% if user.can_create_events %}<a class="btn" href="{% url 'events:template_new' %}">{% icon "plus" %}{% translate "New template" %}</a>{% endif %}</div>
 <p class="muted">{% translate "For events you repeat. Everything is filled in, even the flyer: you only pick the date." %}</p>
 {% for t, can_delete in rows %}

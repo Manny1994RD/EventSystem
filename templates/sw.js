@@ -1,5 +1,5 @@
 // Lets the app open from the phone's home screen and shows a friendly page when there's no internet.
-const CACHE = "church-events-v2";
+const CACHE = "church-events-v3";
 const OFFLINE = "{{ offline_url }}";
 const ASSETS = [OFFLINE{% for a in assets %}, "{{ a }}"{% endfor %}];
 
@@ -22,17 +22,9 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
     return;
   }
-  // Styles and scripts: use the saved copy, refresh it in the background.
+  // Styles and scripts: the newest first; the saved copy only when there's no internet.
   if (ASSETS.includes(new URL(req.url).pathname)) {
-    event.respondWith(
-      caches.match(req).then((hit) => {
-        const fresh = fetch(req).then((res) => {
-          caches.open(CACHE).then((c) => c.put(req, res.clone()));
-          return res;
-        });
-        return hit || fresh;
-      })
-    );
+    event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true })));
   }
 });
 

@@ -45,8 +45,11 @@ def download(url):
         with urllib.request.urlopen(request, timeout=20) as response:
             data = response.read(MAX_BYTES + 1)
     except Exception as exc:
-        raise CalendarError(_("The calendar could not be opened (%(error)s). Copy its iCal link again.")
-                            % {"error": exc}) from exc
+        code = getattr(exc, "code", None)
+        if code:
+            raise CalendarError(_("The calendar could not be opened (error %(code)s). Copy its iCal link again.")
+                                % {"code": code}) from exc
+        raise CalendarError(_("The calendar could not be reached. Check the internet, or copy its iCal link again.")) from exc
     if len(data) > MAX_BYTES:
         raise CalendarError(_("This calendar is too big."))
     if b"BEGIN:VCALENDAR" not in data[:4096]:

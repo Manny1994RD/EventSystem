@@ -146,6 +146,8 @@ document.addEventListener('submit', function (e) {
   function show(i) {
     now = i;
     steps.forEach(function (s, n) { s.hidden = n !== i; });
+    var start = document.querySelector('[data-first-step]');
+    if (start) start.hidden = i > 0;
     [].forEach.call(bar.children, function (li, n) {
       li.className = n === i ? 'now' : n < i ? 'done' : '';
     });
@@ -305,5 +307,31 @@ document.querySelectorAll('[data-dismiss]').forEach(function (card) {
       return fetch(box.dataset.off, { method: 'POST', credentials: 'same-origin', body: body, headers: { 'X-CSRFToken': csrf } })
         .then(function () { return sub.unsubscribe(); });
     }).then(function () { show('ask'); });
+  });
+})();
+
+
+// File boxes: the browser's own button can't be translated or styled, so draw ours over it.
+(function () {
+  var t = document.body.dataset;
+  [].forEach.call(document.querySelectorAll('input[type=file]'), function (input) {
+    var box = document.createElement('div');
+    var pick = document.createElement('span');
+    var name = document.createElement('span');
+    box.className = 'file';
+    pick.className = 'file-pick';
+    name.className = 'file-name';
+    pick.textContent = input.multiple ? t.picks : t.pick;
+    input.parentNode.insertBefore(box, input);
+    box.appendChild(pick);
+    box.appendChild(name);
+    box.appendChild(input);
+    function show() {
+      var n = input.files.length;
+      box.classList.toggle('chosen', n > 0);
+      name.textContent = n === 0 ? t.nofile : n === 1 ? input.files[0].name : n + ' ' + t.files;
+    }
+    input.addEventListener('change', show);
+    show();
   });
 })();

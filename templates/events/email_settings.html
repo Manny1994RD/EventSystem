@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% load i18n %}
+{% block width %}narrow{% endblock %}
 {% block content %}
-<p><a href="{% url 'events:settings' %}">‹ {% translate "Settings" %}</a></p>
+<p class="back"><a class="inline-icon" href="{% url 'events:settings' %}">{% icon "chevron-left" %}{% translate "Settings" %}</a></p>
 <h1>{% icon "mail" %}{% translate "Email reminders" %}</h1>
 <div class="msg info small">
   {% translate "Email is off until you turn it on. When you're ready, enter the email to send from (for example the Regional Events Rep's), turn on “send emails”, then press “Save and send me a test email”." %}<br>

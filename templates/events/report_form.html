@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% load i18n %}
+{% block width %}narrow{% endblock %}
 {% block content %}
-<p><a href="{% url 'events:detail' event.pk %}">‹ {{ event.title }}</a></p>
+<p class="back"><a class="inline-icon" href="{% url 'events:detail' event.pk %}">{% icon "chevron-left" %}{{ event.title }}</a></p>
 <h1>{% icon "file" %}{% translate "How did it go?" %}</h1>
 <p class="muted">{{ event.title }} · {{ event.church }} · {{ event.date|date:"j F Y" }}</p>
 {% if report.review_comment %}<div class="msg warning"><strong>{% translate "Corrections requested" %}:</strong> {{ report.review_comment }}</div>{% endif %}

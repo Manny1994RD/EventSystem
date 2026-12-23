@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% load i18n %}
+{% block width %}narrow{% endblock %}
 {% block content %}
-<p><a class="inline-icon" href="{% url 'profile' %}">{% icon "chevron-left" %}{% translate "My account" %}</a></p>
+<p class="back"><a class="inline-icon" href="{% url 'profile' %}">{% icon "chevron-left" %}{% translate "My account" %}</a></p>
 <h1>{% translate "Notifications on my phone" %}</h1>
 <p class="muted">{% translate "Be told when something needs you, even with the app closed." %}</p>
 <div class="card" id="push" data-key="{{ public_key }}" data-on="{% url 'events:phone_subscribe' %}" data-off="{% url 'events:phone_unsubscribe' %}">

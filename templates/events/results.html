@@ -26,7 +26,7 @@
 </div>
 
 {% if by_church %}
-<div class="table-wrap"><table class="table">
+<div class="table-wrap"><table class="table slide-table">
   <tr><th>{% translate "Church" %}</th><th>{% translate "Events" %}</th><th>{% translate "Attended" %}</th><th>{% translate "Fruits" %}</th><th>{% translate "Bible studies" %}</th><th>{% translate "Invites" %}</th><th>{% translate "Cost" %}</th><th>{% translate "Missing" %}</th></tr>
   {% for c in by_church %}<tr>
     <td><span class="dot" style="background:{{ c.church.color }}"></span><a href="?{{ period.query }}&church={{ c.church.pk }}">{{ c.church }}</a></td>

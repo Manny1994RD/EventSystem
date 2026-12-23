@@ -1,5 +1,6 @@
 import datetime
 import os
+from decimal import Decimal
 
 from django import forms
 from django.conf import settings
@@ -113,6 +114,9 @@ class EventForm(forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
+        amount = self.initial.get("funds_amount")
+        if amount not in (None, "") and Decimal(amount) == int(Decimal(amount)):
+            self.initial["funds_amount"] = int(Decimal(amount))  # 8000, not 8000.00
         types = EventType.objects.filter(is_active=True)
         if self.instance.pk:
             types = EventType.objects.filter(Q(is_active=True) | Q(pk=self.instance.event_type_id))

@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% load i18n %}
+{% block width %}narrow{% endblock %}
 {% block content %}
-<p><a class="inline-icon" href="{% url 'users' %}">{% icon "chevron-left" %}{% translate "Users" %}</a></p>
+<p class="back"><a class="inline-icon" href="{% url 'users' %}">{% icon "chevron-left" %}{% translate "Users" %}</a></p>
 <h1>{% blocktranslate with name=target %}Link for {{ name }}{% endblocktranslate %}</h1>
 <div class="card">
   <p style="margin-top:0">{% translate "Send it to this person only. They open it, choose their password and they're in. It works once, and for one week." %}</p>

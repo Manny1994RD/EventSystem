@@ -120,3 +120,17 @@ def service_worker(request):
 
 def offline(request):
     return render(request, "offline.html")
+
+
+def readable_brand(color):
+    """The church's color, darkened just enough that white text on it can be read."""
+    r, g, b = _hex_to_rgb(color)
+
+    def light(value):
+        value /= 255
+        return value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+
+    # .155 keeps white text above the 4.5:1 reading limit, also on the slightly lighter buttons.
+    while 0.2126 * light(r) + 0.7152 * light(g) + 0.0722 * light(b) > 0.155:
+        r, g, b = r * 0.95, g * 0.95, b * 0.95
+    return "#%02x%02x%02x" % (int(r), int(g), int(b))

@@ -17,7 +17,7 @@
      href="?{{ period.query }}{% if c.church.pk|stringformat:'s' != church_id %}&church={{ c.church.pk }}{% endif %}">
     <strong>{{ c.church }}</strong>
     {% if c.total %}<span class="big-number">{{ c.total }}</span>
-      <span class="small muted">{% if c.waiting %}{{ c.waiting }} {% translate "to approve" %}{% elif c.late %}{{ c.late }} {% translate "sent late" %}{% else %}{% translate "all approved" %}{% endif %}</span>
+      <span class="small muted">{% if c.waiting %}{{ c.waiting }} {% translate "to approve" %}{% elif c.late %}{% blocktranslate count n=c.late %}{{ n }} sent late{% plural %}{{ n }} sent late{% endblocktranslate %}{% else %}{% translate "all approved" %}{% endif %}</span>
     {% else %}<span class="big-number muted">0</span><span class="small bad-text">{% translate "Nothing sent" %}</span>{% endif %}
   </a>
   {% endfor %}

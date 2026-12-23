@@ -1,4 +1,5 @@
 {% extends "base.html" %}{% load i18n %}
+{% block width %}narrow{% endblock %}
 {% block content %}
 <p>{% if user.can_manage %}<a class="inline-icon" href="{% url 'events:settings' %}">{% icon "chevron-left" %}{% translate "Settings" %}</a>{% else %}<a class="inline-icon" href="{% url 'events:home' %}">{% icon "chevron-left" %}{% translate "Home" %}</a>{% endif %}</p>
 <h1>{% translate "Who approves what" %}</h1>

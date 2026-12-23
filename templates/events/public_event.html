@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% load i18n %}
 {% block title %}{{ event.title }}{% endblock %}
+{% block width %}narrow{% endblock %}
 {% block content %}
-<p><a href="{% url 'events:public_calendar' %}?y={{ event.date|date:'Y' }}&m={{ event.date|date:'n' }}">‹ {% translate "Calendar" %}</a></p>
+<p class="back"><a class="inline-icon" href="{% url 'events:public_calendar' %}?y={{ event.date|date:'Y' }}&m={{ event.date|date:'n' }}">{% icon "chevron-left" %}{% translate "Calendar" %}</a></p>
 <div class="card">
   <h1>{{ event.title }}</h1>
   <p class="muted"><span class="dot" style="background:{{ event.church.color }}"></span>{{ event.church }} · {{ event.event_type }}</p>

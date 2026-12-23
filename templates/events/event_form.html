@@ -1,9 +1,10 @@
 {% extends "base.html" %}{% load i18n %}
+{% block width %}narrow{% endblock %}
 {% block content %}
 <h1>{% if creating %}{% translate "Add an event" %}{% else %}{% translate "Edit event" %}{% endif %}</h1>
 
 {% if creating and templates and not source and not template and not form.is_bound %}
-<section class="card">
+<section class="card" data-first-step>
   <h2 class="card-title">{% icon "copy" %}{% translate "Do you repeat this event? Start from a template" %}</h2>
   <div class="chips wrap">{% for t in templates %}<a href="?template={{ t.pk }}">{{ t.name }}{% if not t.church %} <span>{% translate "all churches" %}</span>{% elif user.sees_all_churches %} <span>{{ t.church }}</span>{% endif %}</a>{% endfor %}</div>
 </section>
@@ -64,7 +65,7 @@
       {% include "_field.html" with field=form.expected_attendance %}
     </div>
     {% if need_override %}
-      <div class="msg warning"><label><input type="checkbox" name="override" value="1"> {% translate "Move it anyway (approve as an exception to the daily limit)" %}</label></div>
+      <div class="msg warning"><label class="choice"><input type="checkbox" name="override" value="1"> {% translate "Move it anyway (approve as an exception to the daily limit)" %}</label></div>
     {% endif %}
     {% if creating %}<label class="choice"><input type="checkbox" name="save_template" value="1"> {% translate "We do this event often: save it as a template" %}</label>{% endif %}
     <div class="stack" style="margin-top:1rem">

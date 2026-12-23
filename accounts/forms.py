@@ -25,7 +25,8 @@ class UserForm(forms.ModelForm):
                   "also_designer", "also_media", "also_funds", "is_app_admin", "is_active"]
         labels = {"first_name": _("first name"), "last_name": _("last name"),
                   "username": _("username (to log in)"), "is_active": _("can log in")}
-        help_texts = {"username": _("Simple, no spaces. Example: maria.santiago")}
+        help_texts = {"username": _("Simple, no spaces. Example: maria.santiago"),
+                      "is_active": _("Untick it when someone stops serving. Their events are kept.")}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

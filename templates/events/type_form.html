@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% load i18n %}
+{% block width %}narrow{% endblock %}
 {% block content %}
-<p><a class="inline-icon" href="{% url 'events:types' %}">{% icon "chevron-left" %}{% translate "Event types" %}</a></p>
+<p class="back"><a class="inline-icon" href="{% url 'events:types' %}">{% icon "chevron-left" %}{% translate "Event types" %}</a></p>
 <h1>{{ title }}</h1>
 <form method="post">{% csrf_token %}
   {% if form.errors %}<div class="msg error">{% icon "alert" %}{% translate "Something is missing. Look for the red notes below." %}</div>{% endif %}

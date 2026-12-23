@@ -3,7 +3,7 @@
   <div class="datebox"><div class="d">{{ e.date|date:"j" }}</div><div class="m">{{ e.date|date:"M" }}</div></div>
   <div class="info">
     <div class="title">{{ e.title }}</div>
-    <div class="muted small">{% if show_church %}<span class="dot" style="background:{{ e.church.color }}"></span>{{ e.church }} · {% endif %}{{ e.event_type }} · {{ e.start_time|time:"g:i A" }}</div>
+    <div class="muted small">{% if show_church %}<span class="dot" style="background:{{ e.church.color }}"></span>{{ e.church }} · {% endif %}{{ e.event_type }} · <span class="nowrap">{{ e.start_time|time:"g:i A" }}</span></div>
     <div class="badges">{% include "events/_status.html" %}{% if e.needs_support %}<span class="badge b-draft" title="{{ e.support_notes }}">{% icon "handshake" %}{% translate "Needs help" %}</span>{% endif %}{% if e.needs_media %}<span class="badge b-draft">{% icon "camera" %}{% translate "Media" %}</span>{% endif %}{% if e.needs_funds %}<span class="badge b-draft">{% icon "money" %}{% translate "Funds" %}</span>{% endif %}</div>
   </div>
 </a>

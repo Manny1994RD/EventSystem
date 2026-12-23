@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 19:33-0400\n"
+"POT-Creation-Date: 2026-12-23 19:43-0400\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -38,6 +38,9 @@ msgstr "puede entrar"
 
 msgid "Simple, no spaces. Example: maria.santiago"
 msgstr "Sencillo, sin espacios. Ejemplo: maria.santiago"
+
+msgid "Untick it when someone stops serving. Their events are kept."
+msgstr "Desmárquelo cuando alguien deje de servir. Sus eventos se conservan."
 
 msgid ""
 "Leave it empty: next you'll get a link to send by WhatsApp, and the person "
@@ -192,9 +195,17 @@ msgstr "El enlace debe empezar con https:// o webcal://."
 
 #, python-format
 msgid ""
-"The calendar could not be opened (%(error)s). Copy its iCal link again."
+"The calendar could not be opened (error %(code)s). Copy its iCal link again."
 msgstr ""
-"No se pudo abrir el calendario (%(error)s). Copie otra vez su enlace iCal."
+"No se pudo abrir el calendario (error %(code)s). Copie otra vez su enlace "
+"iCal."
+
+msgid ""
+"The calendar could not be reached. Check the internet, or copy its iCal link"
+" again."
+msgstr ""
+"No se pudo conectar con el calendario. Revise el internet o copie otra vez "
+"su enlace iCal."
 
 msgid "This calendar is too big."
 msgstr "Este calendario es demasiado grande."
@@ -744,7 +755,7 @@ msgid "we need help from other churches"
 msgstr "necesitamos ayuda de otras iglesias"
 
 msgid "what help do you need?"
-msgstr "¿qué ayuda necesitan?"
+msgstr "¿Qué ayuda necesitan?"
 
 msgid "expected attendance"
 msgstr "asistencia esperada"
@@ -789,7 +800,7 @@ msgid "new place / address"
 msgstr "nuevo lugar / dirección"
 
 msgid "why is this change needed?"
-msgstr "¿por qué se necesita este cambio?"
+msgstr "¿Por qué se necesita este cambio?"
 
 msgid "Report not sent yet"
 msgstr "Informe no enviado"
@@ -1761,6 +1772,18 @@ msgid ""
 "one."
 msgstr "Ya se usó, o pasó una semana. Pida uno nuevo a su administrador."
 
+msgid "Choose a file"
+msgstr "Elegir archivo"
+
+msgid "Choose files"
+msgstr "Elegir archivos"
+
+msgid "No file yet"
+msgstr "Sin archivo"
+
+msgid "files chosen"
+msgstr "archivos elegidos"
+
 msgid "Notifications"
 msgstr "Notificaciones"
 
@@ -2642,8 +2665,11 @@ msgstr "La fecha límite de este período fue el"
 msgid "to approve"
 msgstr "por aprobar"
 
-msgid "sent late"
-msgstr "enviados tarde"
+#, python-format
+msgid "%(n)s sent late"
+msgid_plural "%(n)s sent late"
+msgstr[0] "%(n)s enviado tarde"
+msgstr[1] "%(n)s enviados tarde"
 
 msgid "all approved"
 msgstr "todos aprobados"
@@ -3040,6 +3066,9 @@ msgstr "Revise su Wi-Fi o datos móviles e intente de nuevo."
 
 msgid "Try again"
 msgstr "Intentar de nuevo"
+
+#~ msgid "Nothing chosen yet"
+#~ msgstr "Nada elegido todavía"
 
 #~ msgid "At least 8 characters. Give it to the person so they can log in."
 #~ msgstr "Mínimo 8 caracteres. Désela a la persona para que pueda entrar."
