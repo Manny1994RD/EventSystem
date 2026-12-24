@@ -231,7 +231,14 @@ Under the month calendar (both the public calendar and the leaders' calendar) th
 - Phone notifications on Android and iPhone, with the ntfy app as a second way.
 - Invite links, so people choose their own password.
 
-## 20. Later (not now)
+## 20. Baptizer (round 11)
+
+- When the Overseer approves an event, they choose who baptizes: a person with an account, another name, or "No baptizer available".
+- The baptizer is notified, sees the event on Home, and is reminded two days before. They're also told if it changes, is cancelled, or someone else is chosen. The church sees who it is.
+- If the Regional Events Rep approves, the Overseer is asked to choose. Without an Overseer, the Rep chooses. Events approved automatically don't ask, but the Overseer can still choose on the event's page.
+- New job: Baptizer. Anyone else can have it too, with the "also baptizes" box.
+
+## 21. Later (not now)
 
 1. WhatsApp group messages (automatic posts to the region's group).
 2. QR code for the public calendar.

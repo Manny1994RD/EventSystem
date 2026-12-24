@@ -11,6 +11,7 @@ class Role(models.TextChoices):
     DESIGNER = "designer", _("Graphic Designer")
     MEDIA = "media", _("Media Team")
     FUNDS = "funds", _("Funds / Sponsorship")
+    BAPTIZER = "baptizer", _("Baptizer")
     TECH_ADMIN = "tech_admin", _("Tech Admin")
 
 
@@ -30,6 +31,7 @@ class User(AbstractUser):
     also_designer = models.BooleanField(_("also makes flyers and invitations"), default=False)
     also_media = models.BooleanField(_("also in the media team"), default=False)
     also_funds = models.BooleanField(_("also in charge of funds (patrocinio)"), default=False)
+    also_baptizer = models.BooleanField(_("also baptizes"), default=False)
     # Secret channel name in the ntfy app; empty while the person doesn't use it.
     ntfy_topic = models.CharField(max_length=60, blank=True, editable=False)
     is_app_admin = models.BooleanField(
@@ -68,6 +70,10 @@ class User(AbstractUser):
     @property
     def is_funds(self):
         return self.role == Role.FUNDS or self.also_funds
+
+    @property
+    def is_baptizer(self):
+        return self.role == Role.BAPTIZER or self.also_baptizer
 
     @property
     def can_create_events(self):

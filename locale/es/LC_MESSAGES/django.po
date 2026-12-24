@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 19:43-0400\n"
+"POT-Creation-Date: 2026-12-23 19:59-0400\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -108,6 +108,9 @@ msgstr "Equipo de medios"
 msgid "Funds / Sponsorship"
 msgstr "Fondos / Patrocinio"
 
+msgid "Baptizer"
+msgstr "Bautizador(a)"
+
 msgid "Tech Admin"
 msgstr "Administrador técnico"
 
@@ -131,6 +134,9 @@ msgstr "también está en el equipo de medios"
 
 msgid "also in charge of funds (patrocinio)"
 msgstr "también está a cargo de los fondos (patrocinio)"
+
+msgid "also baptizes"
+msgstr "también bautiza"
 
 msgid "can manage users and settings"
 msgstr "puede administrar usuarios y configuración"
@@ -454,6 +460,18 @@ msgstr "ÚLTIMO DÍA: el flyer de “%(title)s” (%(date)s) debe subirse hoy."
 #, python-format
 msgid "Flyer reminder: %(title)s"
 msgstr "Recordatorio de flyer: %(title)s"
+
+#, python-format
+msgid ""
+"Reminder: you're the baptizer at “%(title)s” (%(church)s) on %(date)s at "
+"%(time)s. Place: %(place)s"
+msgstr ""
+"Recordatorio: usted bautiza en “%(title)s” (%(church)s) el %(date)s a las "
+"%(time)s. Lugar: %(place)s"
+
+#, python-format
+msgid "You baptize at: %(title)s"
+msgstr "Usted bautiza en: %(title)s"
 
 #, python-format
 msgid ""
@@ -1061,6 +1079,13 @@ msgstr ""
 msgid "%(action)s Comment: %(comment)s"
 msgstr "%(action)s Comentario: %(comment)s"
 
+#, python-format
+msgid ""
+"“%(title)s” (%(church)s, %(date)s) was approved. Please choose who baptizes."
+msgstr ""
+"“%(title)s” (%(church)s, %(date)s) fue aprobado. Por favor elija quién "
+"bautiza."
+
 msgid "Approved as an exception to the daily limit."
 msgstr "Aprobado como excepción al límite diario."
 
@@ -1213,6 +1238,34 @@ msgid "“%(title)s” (%(church)s, %(date)s) asks for funds (patrocinio)."
 msgstr "“%(title)s” (%(church)s, %(date)s) pide fondos (patrocinio)."
 
 #, python-format
+msgid ""
+"You're the baptizer at “%(title)s” (%(church)s) on %(date)s at %(time)s. "
+"Place: %(place)s"
+msgstr ""
+"Usted bautiza en “%(title)s” (%(church)s) el %(date)s a las %(time)s. Lugar:"
+" %(place)s"
+
+#, python-format
+msgid ""
+"You don't need to baptize at “%(title)s” (%(church)s, %(date)s) any more."
+msgstr "Ya no tiene que bautizar en “%(title)s” (%(church)s, %(date)s)."
+
+msgid "No baptizer available."
+msgstr "No hay quien bautice."
+
+#, python-format
+msgid "No baptizer is available for “%(title)s” (%(date)s)."
+msgstr "No hay quien bautice disponible para “%(title)s” (%(date)s)."
+
+#, python-format
+msgid "Baptizer: %(name)s"
+msgstr "Bautiza: %(name)s"
+
+#, python-format
+msgid "The baptizer for “%(title)s” (%(date)s) is %(name)s."
+msgstr "En “%(title)s” (%(date)s) bautiza %(name)s."
+
+#, python-format
 msgid "%(user)s can no longer go to “%(title)s” (%(date)s)."
 msgstr "%(user)s ya no puede ir a “%(title)s” (%(date)s)."
 
@@ -1332,6 +1385,9 @@ msgstr "La iglesia pide cambiarlo"
 msgid "Review the flyer"
 msgstr "Revise el flyer"
 
+msgid "Choose who baptizes"
+msgstr "Elija quién bautiza"
+
 msgid "Fix the flyer"
 msgstr "Corrija el flyer"
 
@@ -1349,6 +1405,12 @@ msgstr "Pide fondos: envíe el formulario o responda"
 
 msgid "The form is back: approve the funds?"
 msgstr "El formulario volvió: ¿aprueba los fondos?"
+
+msgid "You're the baptizer"
+msgstr "Usted bautiza"
+
+msgid "Be there to baptize"
+msgstr "Vaya a bautizar"
 
 msgid "Waiting for your approval"
 msgstr "Esperando su aprobación"
@@ -1468,6 +1530,9 @@ msgstr "El evento es borrador otra vez. Haga sus cambios y envíelo de nuevo."
 msgid "Please write a comment so the church knows why."
 msgstr "Por favor escriba un comentario para que la iglesia sepa por qué."
 
+msgid "Choose who baptizes, or “No baptizer available”."
+msgstr "Elija quién bautiza, o “No hay quien bautice”."
+
 msgid ""
 "To approve it anyway, tick “Approve as an exception” and press Approve "
 "again."
@@ -1482,6 +1547,12 @@ msgstr ""
 "Solo el Supervisor puede aprobar este, porque es un evento grande o pide "
 "fondos."
 
+msgid "Saved. The church and the baptizer have been told."
+msgstr "Guardado. Ya se avisó a la iglesia y a quien bautiza."
+
+msgid "Saved. The church has been told."
+msgstr "Guardado. Ya se avisó a la iglesia."
+
 #, python-format
 msgid "%(n)s event(s) approved. The churches have been notified."
 msgstr "%(n)s evento(s) aprobados. Se notificó a las iglesias."
@@ -1489,6 +1560,10 @@ msgstr "%(n)s evento(s) aprobados. Se notificó a las iglesias."
 #, python-format
 msgid "Not approved, open them to see why: %(names)s"
 msgstr "Sin aprobar, ábralos para ver por qué: %(names)s"
+
+#, python-format
+msgid "Not approved, choose who baptizes first: %(names)s"
+msgstr "Sin aprobar, primero elija quién bautiza: %(names)s"
 
 msgid "Tick at least one event."
 msgstr "Marque al menos un evento."
@@ -1721,6 +1796,10 @@ msgid "Funds / Sponsorship: sends the patrocinio form and approves the funds."
 msgstr ""
 "Fondos / Patrocinio: envía el formulario de patrocinio y aprueba los fondos."
 
+msgid "Baptizer: is told about each event the Overseer assigns to them."
+msgstr ""
+"Bautizador(a): recibe un aviso de cada evento que el Supervisor le asigna."
+
 msgid "Tech Admin: manages the system."
 msgstr "Administrador técnico: maneja el sistema."
 
@@ -1798,6 +1877,25 @@ msgstr "Calendario"
 
 msgid "Events"
 msgstr "Eventos"
+
+msgid "Who baptizes?"
+msgstr "¿Quién bautiza?"
+
+msgid "Choose…"
+msgstr "Elija…"
+
+msgid "Someone else (write the name)"
+msgstr "Otra persona (escriba el nombre)"
+
+msgid "No baptizer available"
+msgstr "No hay quien bautice"
+
+msgid ""
+"They don't have an account, so tell them yourself. The app can't notify "
+"them."
+msgstr ""
+"Esa persona no tiene cuenta, así que avísele usted. La aplicación no le "
+"puede avisar."
 
 msgid "Needs help"
 msgstr "Necesita ayuda"
@@ -2425,6 +2523,15 @@ msgstr "Rechazar"
 
 msgid "Change it myself"
 msgstr "Cambiarlo yo"
+
+msgid "You're the baptizer at this event."
+msgstr "Usted bautiza en este evento."
+
+msgid "Not chosen yet."
+msgstr "Todavía no se ha elegido."
+
+msgid "Change"
+msgstr "Cambiar"
 
 msgid "Sent by"
 msgstr "Enviado por"
@@ -3066,9 +3173,6 @@ msgstr "Revise su Wi-Fi o datos móviles e intente de nuevo."
 
 msgid "Try again"
 msgstr "Intentar de nuevo"
-
-#~ msgid "Nothing chosen yet"
-#~ msgstr "Nada elegido todavía"
 
 #~ msgid "At least 8 characters. Give it to the person so they can log in."
 #~ msgstr "Mínimo 8 caracteres. Désela a la persona para que pueda entrar."

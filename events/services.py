@@ -64,6 +64,10 @@ def fmt_date(date):
     return date.strftime("%d/%m/%Y")
 
 
+def fmt_time(time):
+    return f"{time:%I:%M %p}".lstrip("0")
+
+
 def log(event, actor, text, /, **params):
     es, en = both_languages(text, **params)
     Activity.objects.create(event=event, user=actor, text_es=es, text_en=en)
@@ -119,6 +123,19 @@ def funds_team():
     return User.objects.filter(is_active=True).filter(Q(role=Role.FUNDS) | Q(also_funds=True))
 
 
+def baptizers():
+    return User.objects.filter(is_active=True).filter(Q(role=Role.BAPTIZER) | Q(also_baptizer=True))
+
+
+def baptizer_assigners():
+    """The Overseer picks who baptizes. Without an Overseer, the Regional Events Rep does."""
+    return overseers() if overseers().exists() else reviewers()
+
+
+def can_assign_baptizer(user):
+    return user.is_reviewer and (user.role == Role.OVERSEER or not overseers().exists())
+
+
 def or_reviewers(team):
     """If nobody has this job yet, the Regional Events Rep and the Overseer get its messages and tasks."""
     return team if team.exists() else reviewers()
@@ -162,7 +179,7 @@ def clear_day_exception(event):
 # --- permissions ------------------------------------------------------------
 
 def can_view(user, event):
-    if user.sees_all_churches or is_own_church(user, event):
+    if user.sees_all_churches or is_own_church(user, event) or event.baptizer_id == user.pk:
         return True
     # Someone from a church who also designs, does media or handles funds can open the events that need them.
     return event.status == EventStatus.APPROVED and (user.is_designer or user.is_media or user.is_funds)
@@ -264,8 +281,8 @@ def withdraw_event(event, user):
 
 
 @transaction.atomic
-def review_event(event, user, decision, comment="", override=False):
-    """decision: approve | changes | decline | cancel"""
+def review_event(event, user, decision, comment="", override=False, baptizer=None):
+    """decision: approve | changes | decline | cancel. baptizer: what baptizer_choice() returned."""
     if not user.is_reviewer:
         raise NotAllowed
     if decision == "approve":
@@ -315,6 +332,15 @@ def review_event(event, user, decision, comment="", override=False):
         log(event, user, text)
     notify(church_users(event.church), event, church_msg, exclude=user,
            title=event.title, date=fmt_date(event.date), user=user)
+    if decision == "approve":
+        if baptizer:
+            set_baptizer(event, user, baptizer, just_approved=True)
+        elif event.baptizer_id:
+            _tell_baptizer(event, user)  # approved again after changes: the date may be another one
+        elif not event.baptizer_decided and not can_assign_baptizer(user):
+            notify(baptizer_assigners(), event,
+                   _("“%(title)s” (%(church)s, %(date)s) was approved. Please choose who baptizes."), exclude=user,
+                   **_about(event))
     if event.limit_override and decision == "approve":
         log(event, user, _("Approved as an exception to the daily limit."))
 
@@ -590,7 +616,56 @@ def tell_teams(event, user, text, **params):
         people += req.assigned if req.kind == TeamRequest.Kind.MEDIA else ([req.handled_by] if req.handled_by else [])
     if event.flyer_status == FlyerStatus.DESIGNER:
         people += list(designers())
+    if event.baptizer:
+        people.append(event.baptizer)
     notify(people, event, text, exclude=user, **{**_about(event), **params})
+
+
+def baptizer_choice(data, suffix=""):
+    """What the Overseer picked in the form: {person}, {name} or {nobody}. None if nothing (valid) was picked."""
+    value = data.get(f"baptizer{suffix}", "")
+    if value == "none":
+        return {"nobody": True}
+    if value == "other":
+        name = data.get(f"baptizer_name{suffix}", "").strip()[:100]
+        return {"name": name} if name else None
+    person = baptizers().filter(pk=value).first() if value.isdigit() else None
+    return {"person": person} if person else None
+
+
+def _tell_baptizer(event, user):
+    notify([event.baptizer], event,
+           _("You're the baptizer at “%(title)s” (%(church)s) on %(date)s at %(time)s. Place: %(place)s"), exclude=user,
+           time=fmt_time(event.start_time), place=event.location, **_about(event))
+
+
+@transaction.atomic
+def set_baptizer(event, user, choice, just_approved=False):
+    """The Overseer says who baptizes at an approved event, or that nobody is available."""
+    if not can_assign_baptizer(user) or event.status != EventStatus.APPROVED:
+        raise NotAllowed
+    before = (event.baptizer, event.baptizer_name, event.no_baptizer)
+    event.baptizer = choice.get("person")
+    event.baptizer_name = choice.get("name", "")
+    event.no_baptizer = bool(choice.get("nobody"))
+    changed = before != (event.baptizer, event.baptizer_name, event.no_baptizer)
+    if event.baptizer and (changed or just_approved):
+        _tell_baptizer(event, user)
+    if not changed:
+        return
+    event.save()
+    if before[0] and before[0] != event.baptizer:
+        notify([before[0]], event,
+               _("You don't need to baptize at “%(title)s” (%(church)s, %(date)s) any more."), exclude=user, **_about(event))
+    if event.no_baptizer:
+        log(event, user, _("No baptizer available."))
+        text = _("No baptizer is available for “%(title)s” (%(date)s).")
+    else:
+        log(event, user, _("Baptizer: %(name)s"), name=event.baptizer_label)
+        text = _("The baptizer for “%(title)s” (%(date)s) is %(name)s.")
+    # The baptizer already got their own message, even when it's somebody from this church.
+    church = church_users(event.church).exclude(pk=event.baptizer_id) if event.baptizer_id else church_users(event.church)
+    notify(church, event, text, exclude=user, name=event.baptizer_label, **_about(event))
 
 
 def handles(user, kind):

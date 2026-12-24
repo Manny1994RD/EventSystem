@@ -33,6 +33,7 @@ class Command(BaseCommand):
         site = SiteSettings.load()
         with push.grouped():
             sent = self.quarter_reminders(site) + self.flyer_reminders(site) + self.report_reminders(site)
+            sent += self.baptizer_reminders(site)
             nudges = self.nudges(site)
         self.stdout.write(f"Reminder emails sent: {sent}. Nudges: {nudges}")
 
@@ -151,6 +152,22 @@ class Command(BaseCommand):
             users = (services.or_reviewers(services.designers()) if event.flyer_status == FlyerStatus.DESIGNER
                      else services.church_users(event.church))
             sent += self.tell(users, subject, es, en, site, event)
+        return sent
+
+    def baptizer_reminders(self, site):
+        """Two days before, remind the person who baptizes."""
+        today = timezone.localdate()
+        sent = 0
+        for event in Event.objects.filter(status=EventStatus.APPROVED, baptizer__isnull=False, date__gt=today,
+                                          date__lte=today + datetime.timedelta(days=2)).select_related("church", "baptizer"):
+            if not event.baptizer.is_active or not self.once(f"baptizer:{event.pk}:{event.baptizer_id}:{event.date}"):
+                continue
+            params = {"title": event.title, "date": services.fmt_date(event.date), "church": event.church,
+                      "time": services.fmt_time(event.start_time), "place": event.location}
+            es, en = both(lambda: _("Reminder: you're the baptizer at “%(title)s” (%(church)s) on %(date)s at %(time)s. "
+                                    "Place: %(place)s") % params)
+            subject = both(lambda: _("You baptize at: %(title)s") % params)
+            sent += self.tell([event.baptizer], subject, es, en, site, event)
         return sent
 
     def report_reminders(self, site):

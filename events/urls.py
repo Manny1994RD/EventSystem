@@ -18,6 +18,7 @@ urlpatterns = [
     path("events/<int:pk>/submit/", views.event_submit, name="submit"),
     path("events/<int:pk>/withdraw/", views.event_withdraw, name="withdraw"),
     path("events/<int:pk>/review/", views.event_review, name="review"),
+    path("events/<int:pk>/baptizer/", views.baptizer_set, name="baptizer"),
     path("events/<int:pk>/change/", views.change_request, name="change_request"),
     path("events/<int:pk>/flyer/", views.flyer_upload, name="flyer_upload"),
     path("events/<int:pk>/flyer/review/", views.flyer_review, name="flyer_review"),

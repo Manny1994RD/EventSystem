@@ -105,17 +105,31 @@
       <div class="msg warning"><label class="choice"><input type="checkbox" name="override" value="1"> {% blocktranslate %}Approve as an exception (this day is full or blocked){% endblocktranslate %}</label></div>
     {% endif %}
     {% if event.flyer_status == 'pending' %}<label class="choice"><input type="checkbox" name="approve_flyer" value="1" checked> {% translate "The flyer is good too (see it below)" %}</label>{% endif %}
+    {% if can_assign_baptizer %}{% include "events/_baptizer_field.html" %}{% endif %}
     <button class="btn ok big block" name="decision" value="approve">{% icon "check" %}{% translate "Approve" %}</button>{% endif %}
     <details {% if event.status == 'changes' %}open{% endif %}><summary>{% translate "Something isn't right?" %}</summary>
       <div class="field"><label for="id_comment">{% translate "Tell the church why" %}</label>
         <textarea name="comment" id="id_comment" rows="2"></textarea></div>
       <div class="row">
-        {% if event.status == 'submitted' %}<button class="btn warn" name="decision" value="changes">{% icon "edit" %}{% translate "Ask for changes" %}</button>{% endif %}
-        <button class="btn bad" name="decision" value="decline" data-confirm="{% translate 'Decline this event?' %}">{% icon "x" %}{% translate "Decline" %}</button>
+        {% if event.status == 'submitted' %}<button class="btn warn" name="decision" value="changes" formnovalidate>{% icon "edit" %}{% translate "Ask for changes" %}</button>{% endif %}
+        <button class="btn bad" name="decision" value="decline" formnovalidate data-confirm="{% translate 'Decline this event?' %}">{% icon "x" %}{% translate "Decline" %}</button>
         <a class="btn ghost" href="{% url 'events:edit' event.pk %}">{% icon "calendar" %}{% translate "Change it myself" %}</a>
       </div>
     </details>
   </form>
+</div>
+{% endif %}{% endif %}
+
+{% if event.status == 'approved' %}{% if event.baptizer_decided or can_assign_baptizer %}
+<div class="card{% if can_assign_baptizer and not event.baptizer_decided and not event.is_past %} attention{% endif %}" id="baptizer">
+  <h3>{% icon "drop" %}{% translate "Baptizer" %}</h3>
+  <p>{% if event.baptizer_id == user.pk %}<strong>{% translate "You're the baptizer at this event." %}</strong>{% elif event.baptizer_label %}<strong>{{ event.baptizer_label }}</strong>{% if event.baptizer.phone %} · <a href="tel:{{ event.baptizer.phone }}">{{ event.baptizer.phone }}</a>{% endif %}{% elif event.no_baptizer %}{% translate "No baptizer available" %}{% else %}{% translate "Not chosen yet." %}{% endif %}</p>
+  {% if can_assign_baptizer and not event.is_past %}
+  {% if event.baptizer_decided %}<details><summary>{% translate "Change" %}</summary>{% endif %}
+  <form method="post" action="{% url 'events:baptizer' event.pk %}">{% csrf_token %}
+    {% include "events/_baptizer_field.html" %}
+    <button class="btn">{% icon "check" %}{% translate "Save" %}</button></form>
+  {% if event.baptizer_decided %}</details>{% endif %}{% endif %}
 </div>
 {% endif %}{% endif %}
 

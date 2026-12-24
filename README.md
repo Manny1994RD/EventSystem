@@ -72,6 +72,7 @@ In **Settings → Users → Add a user**, leave the password empty. You get a li
 | Graphic Designer | Make and fix flyers and invitations |
 | Media Team | Say who can go, and pick the team for each event |
 | Funds / Sponsorship | Send the patrocinio form and approve the funds |
+| Baptizer | Gets a notification and a reminder for each event the Overseer assigns to them |
 | Tech Admin | Manage the system |
 
 One person can do several jobs: tick the **"also"** boxes on their user. Anyone with **"can manage users and settings"** can open Settings.

@@ -877,7 +877,7 @@ class GuidedFormTests(Base):
         self.assertEqual(Notification.objects.filter(user=self.regional).count(), 1)  # one message, not two
         # The reviewer approves both with one press.
         self.client.force_login(self.regional)
-        self.client.post(reverse("events:review", args=[e.pk]), {"decision": "approve", "approve_flyer": "1"})
+        self.client.post(reverse("events:review", args=[e.pk]), {"decision": "approve", "approve_flyer": "1", "baptizer": "none"})
         e.refresh_from_db()
         self.assertTrue(e.is_ready)
 
@@ -1149,7 +1149,7 @@ class ApprovalRuleTests(Base):
         own = self.event(self.moca, self.regional, submit=True)  # not even their own
         self.assertEqual(own.status, EventStatus.SUBMITTED)
         self.client.force_login(self.overseer)
-        self.client.post(reverse("events:review", args=[e.pk]), {"decision": "approve"})
+        self.client.post(reverse("events:review", args=[e.pk]), {"decision": "approve", "baptizer": "none"})
         e.refresh_from_db()
         self.assertEqual(e.status, EventStatus.APPROVED)
 
@@ -1212,6 +1212,131 @@ class ApprovalRuleTests(Base):
         self.assertContains(page, "Regional meeting")
         public = self.client.get(reverse("events:public_calendar"), {"y": self.day.year, "m": self.day.month})
         self.assertNotContains(public, "Regional meeting")
+
+
+class BaptizerTests(Base):
+    """The Overseer says who baptizes when approving, and that person is told."""
+
+    def setUp(self):
+        super().setUp()
+        self.marcos = self.make("marcos", Role.BAPTIZER)
+
+    def approve(self, e, user="overseer", **data):
+        self.client.login(username=user, password="pass12345!")
+        r = self.client.post(reverse("events:review", args=[e.pk]), {"decision": "approve", **data})
+        e.refresh_from_db()
+        return r
+
+    def told(self, user, text):
+        return Notification.objects.filter(user=user, text_en__contains=text).count()
+
+    def test_overseer_must_choose_and_the_baptizer_is_told(self):
+        e = self.event(self.santiago, self.rep, submit=True)
+        self.approve(e)
+        self.approve(e, baptizer="other")  # no name written
+        self.approve(e, baptizer=self.rep.pk)  # not a baptizer
+        self.assertEqual(e.status, EventStatus.SUBMITTED)
+        self.approve(e, baptizer=self.marcos.pk)
+        self.assertEqual((e.status, e.baptizer), (EventStatus.APPROVED, self.marcos))
+        self.assertEqual(self.told(self.marcos, "at 6:00 PM"), 1)
+        self.assertEqual(self.told(self.rep, "The baptizer for"), 1)
+
+    def test_other_name_or_nobody(self):
+        a, b = self.event(self.santiago, self.rep, submit=True), self.event(self.vega, self.leader_vega, submit=True)
+        self.approve(a, baptizer="other", baptizer_name="Pedro")
+        self.approve(b, baptizer="none")
+        self.assertEqual((a.baptizer_label, b.no_baptizer), ("Pedro", True))
+        self.assertEqual(self.told(self.leader_vega, "No baptizer is available"), 1)
+        self.assertContains(self.client.get(reverse("events:detail", args=[a.pk])), "Pedro")
+
+    def test_asking_for_changes_does_not_need_a_baptizer(self):
+        e = self.event(self.santiago, self.rep, submit=True)
+        self.client.login(username="overseer", password="pass12345!")
+        self.client.post(reverse("events:review", args=[e.pk]), {"decision": "changes", "comment": "Fix"})
+        e.refresh_from_db()
+        self.assertEqual(e.status, EventStatus.CHANGES)
+
+    def test_when_the_rep_approves_the_overseer_is_asked_to_choose(self):
+        from . import tasks
+
+        e = self.event(self.santiago, self.rep, submit=True)
+        self.approve(e, "regional")
+        self.assertEqual(e.status, EventStatus.APPROVED)
+        self.assertEqual(self.told(self.overseer, "choose who baptizes"), 1)
+
+        def waiting():
+            return [t for g in tasks.groups_for(self.overseer) for t in g.tasks if t.url.endswith("#baptizer")]
+        self.assertEqual(len(waiting()), 1)
+        url = reverse("events:baptizer", args=[e.pk])
+        self.assertEqual(self.client.post(url, {"baptizer": self.marcos.pk}).status_code, 403)  # the rep can't
+        self.client.login(username="overseer", password="pass12345!")
+        self.client.post(url, {"baptizer": self.marcos.pk})
+        self.assertEqual(self.told(self.marcos, "You're the baptizer"), 1)
+        self.assertEqual(waiting(), [])
+
+    def test_without_an_overseer_the_rep_chooses(self):
+        self.overseer.is_active = False
+        self.overseer.save()
+        e = self.event(self.santiago, self.rep, submit=True)
+        self.approve(e, "regional")
+        self.assertEqual(e.status, EventStatus.SUBMITTED)
+        self.approve(e, "regional", baptizer=self.marcos.pk)
+        self.assertEqual(e.baptizer, self.marcos)
+
+    def test_replaced_changed_or_cancelled(self):
+        self.rep_moca.also_baptizer = True
+        self.rep_moca.save()
+        e = self.event(self.santiago, self.rep, submit=True)
+        self.approve(e, baptizer=self.marcos.pk)
+        services.set_baptizer(e, self.overseer, {"person": self.rep_moca})
+        self.assertEqual(self.told(self.marcos, "any more"), 1)
+        self.assertEqual(self.told(self.rep_moca, "You're the baptizer"), 1)
+        services.review_event(e, self.regional, "cancel")
+        self.assertEqual((self.told(self.rep_moca, "CANCELLED"), self.told(self.marcos, "CANCELLED")), (1, 0))
+
+    def test_approved_again_tells_the_same_baptizer(self):
+        e = self.event(self.santiago, self.rep, submit=True)
+        self.approve(e, baptizer=self.marcos.pk)
+        services.review_event(e, self.regional, "changes", "Fix")
+        services.submit_event(e, self.rep)
+        self.approve(e, "regional")
+        self.assertEqual(e.baptizer, self.marcos)
+        self.assertEqual(self.told(self.marcos, "You're the baptizer"), 2)
+
+    def test_baptizer_only_opens_their_own_events(self):
+        mine, other = self.event(self.santiago, self.rep, submit=True), self.event(self.vega, self.leader_vega, submit=True)
+        self.approve(mine, baptizer=self.marcos.pk)
+        self.approve(other, baptizer="none")
+        self.client.login(username="marcos", password="pass12345!")
+        self.assertContains(self.client.get(reverse("events:home")), mine.title)
+        page = self.client.get(reverse("events:list"), {"span": "year", "on": f"{self.day}"})
+        self.assertContains(page, mine.title)
+        self.assertNotContains(page, other.title)
+        self.assertEqual(self.client.get(reverse("events:detail", args=[mine.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("events:detail", args=[other.pk])).status_code, 403)
+
+    def test_approve_many_asks_for_each_baptizer(self):
+        a, b = self.event(self.santiago, self.rep, submit=True), self.event(self.vega, self.leader_vega, submit=True)
+        self.client.login(username="overseer", password="pass12345!")
+        url = reverse("events:approve_many")
+        self.assertContains(self.client.get(url), f"baptizer_{a.pk}")
+        self.client.post(url, {"event": [a.pk, b.pk], f"baptizer_{a.pk}": self.marcos.pk})
+        a.refresh_from_db()
+        b.refresh_from_db()
+        self.assertEqual((a.status, b.status), (EventStatus.APPROVED, EventStatus.SUBMITTED))
+        self.assertEqual(a.baptizer, self.marcos)
+
+    def test_reminder_two_days_before_only_once(self):
+        from unittest import mock
+
+        from django.core.management import call_command
+
+        e = self.event(self.santiago, self.rep, date=timezone.localdate() + datetime.timedelta(days=2), submit=True)
+        self.approve(e, baptizer=self.marcos.pk)
+        with mock.patch("events.push.send") as send:
+            call_command("send_reminders", stdout=mock.Mock())
+            call_command("send_reminders", stdout=mock.Mock())
+        self.assertEqual(sum("you're the baptizer" in c.args[2] for c in send.call_args_list), 1)
 
 
 class CustomizationTests(Base):

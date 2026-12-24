@@ -38,6 +38,7 @@ class Command(BaseCommand):
         user("media", "Ana (Media)", Role.MEDIA)
         user("media2", "Carlos (Media)", Role.MEDIA)
         user("funds", "Elena (Funds)", Role.FUNDS)
+        baptizer = user("baptizer", "Marcos (Baptizer)", Role.BAPTIZER)
 
         if Event.objects.exists():
             self.stdout.write("Demo events already exist.")
@@ -58,7 +59,8 @@ class Command(BaseCommand):
                 services.review_event(e, reviewer, "approve")
             return e
 
-        event("Santiago", "Noche de jóvenes", "Youth activity", 5, needs_media=True, media_services=["photo", "sound"])
+        youth = event("Santiago", "Noche de jóvenes", "Youth activity", 5, needs_media=True, media_services=["photo", "sound"])
+        services.set_baptizer(youth, reviewer, {"person": baptizer})
         event("La Vega", "Seminario de familia", "Seminar", 9, flyer_plan="design",
               flyer_request="Azul, con una familia. Que diga: Hogares sobre la Roca.")
         event("Puerto Plata", "Donación de sangre", "Blood donation", 16, hour=9, flyer_plan="none",

@@ -365,6 +365,13 @@ class Event(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
 
+    # Who baptizes, chosen by the Overseer: a person with an account, somebody else's name, or nobody available.
+    baptizer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="baptizes_at"
+    )
+    baptizer_name = models.CharField(max_length=100, blank=True)
+    no_baptizer = models.BooleanField(default=False)
+
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="events_created")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -387,6 +394,14 @@ class Event(models.Model):
     def is_ready(self):
         return (self.status == EventStatus.APPROVED and self.flyer_ok
                 and not any(r.is_open for r in self.team_requests.all()))
+
+    @property
+    def baptizer_label(self):
+        return str(self.baptizer) if self.baptizer_id else self.baptizer_name
+
+    @property
+    def baptizer_decided(self):
+        return bool(self.baptizer_label or self.no_baptizer)
 
     @property
     def is_past(self):

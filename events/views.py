@@ -109,7 +109,9 @@ def event_list(request):
         "church", "event_type").prefetch_related("team_requests")
     region = user.sees_all_churches
     if not region:
-        events = events.filter(church=user.church) if user.church_id else events.none()
+        # Somebody without a church (a baptizer) sees the events they were assigned to.
+        events = events.filter(church=user.church) if user.church_id else events.filter(
+            baptizer=user, status=EventStatus.APPROVED)
     else:
         # Churches' drafts are theirs until they send them; people only see the drafts they made themselves.
         events = events.exclude(~Q(created_by=user), status=EventStatus.DRAFT)
@@ -273,6 +275,8 @@ def event_detail(request, pk):
         "can_edit": services.can_edit(user, event),
         "can_submit": services.can_submit(user, event),
         "can_approve": services.can_approve(user, event),
+        "can_assign_baptizer": services.can_assign_baptizer(user),
+        "baptizers": services.baptizers(),
         "answers": services.answers_of(event.answers, event.event_type, "before"),
         "blocked": services.blocked_on(event.date),
         "can_copy": user.can_create_events and (own or user.is_reviewer),
@@ -369,11 +373,19 @@ def event_review(request, pk):
     if decision in ("changes", "decline") and not comment.strip():
         messages.error(request, _("Please write a comment so the church knows why."))
         return redirect("events:detail", pk=event.pk)
+    baptizer = None
+    if decision == "approve" and services.can_assign_baptizer(request.user):
+        baptizer = services.baptizer_choice(request.POST)
+        if not baptizer:
+            messages.error(request, _("Choose who baptizes, or “No baptizer available”."))
+            return redirect("events:detail", pk=event.pk)
     try:
-        services.review_event(event, request.user, decision, comment, override=bool(request.POST.get("override")))
-        if (decision == "approve" and request.POST.get("approve_flyer")
-                and event.flyer_status == FlyerStatus.PENDING):
-            services.review_flyer(event, request.user, approve=True)
+        with push.grouped():
+            services.review_event(event, request.user, decision, comment, override=bool(request.POST.get("override")),
+                                  baptizer=baptizer)
+            if (decision == "approve" and request.POST.get("approve_flyer")
+                    and event.flyer_status == FlyerStatus.PENDING):
+                services.review_flyer(event, request.user, approve=True)
     except services.DayFull as err:
         show_day_full(request, err)
         messages.info(request, _("To approve it anyway, tick “Approve as an exception” and press Approve again."))
@@ -389,16 +401,38 @@ def event_review(request, pk):
 
 
 @reviewer_required
+@require_POST
+def baptizer_set(request, pk):
+    event = get_event_for(request.user, pk)
+    choice = services.baptizer_choice(request.POST)
+    if not choice:
+        messages.error(request, _("Choose who baptizes, or “No baptizer available”."))
+        return redirect("events:detail", pk=event.pk)
+    try:
+        services.set_baptizer(event, request.user, choice)
+    except services.NotAllowed:
+        raise PermissionDenied
+    messages.success(request, _("Saved. The church and the baptizer have been told.") if event.baptizer_id
+                     else _("Saved. The church has been told."))
+    return redirect("events:detail", pk=event.pk)
+
+
+@reviewer_required
 def approve_many(request):
     """Everything waiting, one list per church: tick and approve in one go."""
     user = request.user
     if request.method == "POST":
         ids = [i for i in request.POST.getlist("event") if i.isdigit()]
-        done, skipped = 0, []
+        done, skipped, no_choice = 0, [], []
+        assigns = services.can_assign_baptizer(user)
         with push.grouped():
             for event in Event.objects.filter(pk__in=ids, status=EventStatus.SUBMITTED).select_related("event_type"):
+                baptizer = services.baptizer_choice(request.POST, f"_{event.pk}") if assigns else None
+                if assigns and not baptizer and not event.baptizer_decided:
+                    no_choice.append(event.title)
+                    continue
                 try:
-                    services.review_event(event, user, "approve")
+                    services.review_event(event, user, "approve", baptizer=baptizer)
                     done += 1
                     if request.POST.get("flyers") and event.flyer_status == FlyerStatus.PENDING:
                         services.review_flyer(event, user, approve=True)
@@ -408,7 +442,9 @@ def approve_many(request):
             messages.success(request, _("%(n)s event(s) approved. The churches have been notified.") % {"n": done})
         if skipped:
             messages.error(request, _("Not approved, open them to see why: %(names)s") % {"names": ", ".join(skipped)})
-        if not done and not skipped:
+        if no_choice:
+            messages.error(request, _("Not approved, choose who baptizes first: %(names)s") % {"names": ", ".join(no_choice)})
+        if not done and not skipped and not no_choice:
             messages.error(request, _("Tick at least one event."))
         return redirect("events:approve_many" if tasks.to_approve(user).exists() else "events:home")
     churches = {}
@@ -423,6 +459,7 @@ def approve_many(request):
     rows = [r for group in churches.values() for r in group]
     return render(request, "events/approve_many.html", {
         "churches": sorted(churches.items(), key=lambda c: c[0].name), "total": len(rows),
+        "can_assign_baptizer": services.can_assign_baptizer(user), "baptizers": services.baptizers(),
         "has_flyers": any(r["event"].flyer_status == FlyerStatus.PENDING for r in rows)})
 
 

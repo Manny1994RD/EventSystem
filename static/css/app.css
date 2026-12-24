@@ -461,6 +461,8 @@ summary .icon { margin-inline-end: .5em; }
 .approve-row > label { flex: 1; min-width: 0; margin: 0; font-weight: 400; cursor: pointer; }
 .approve-row > label > * { display: block; }
 .approve-row > label > .badges { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
+.approve-row:has(.baptizer-pick) { flex-wrap: wrap; }
+.approve-row > .baptizer-pick { order: 9; flex: 0 1 calc(100% - 2.25rem); margin-inline-start: 2.25rem; max-width: 26rem; }
 .approve-row img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; display: block; }
 .sticky-bar { position: sticky; bottom: calc(5.25rem + env(safe-area-inset-bottom)); z-index: 5; }
 .code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: .6rem .75rem; border-radius: 8px; background: var(--soft, rgba(127,127,127,.12)); }

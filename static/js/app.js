@@ -252,10 +252,26 @@ document.addEventListener('click', function (e) {
     var n = form.querySelectorAll('[name=event]:checked').length;
     out.textContent = '(' + n + ')';
     button.disabled = !n;
+    // A ticked event needs its baptizer (or "none available") before it can be approved.
+    form.querySelectorAll('[data-needs-baptizer]').forEach(function (row) {
+      var pick = row.querySelector('select');
+      if (pick) pick.required = row.querySelector('[name=event]').checked;
+    });
   }
   form.addEventListener('change', count);
   count();
 })();
+
+// The name box only shows for "Someone else".
+document.querySelectorAll('[data-baptizer]').forEach(function (box) {
+  var pick = box.querySelector('select'), other = box.querySelector('[data-other]');
+  function show() {
+    other.hidden = pick.value !== 'other';
+    other.querySelector('input').required = !other.hidden;
+  }
+  pick.addEventListener('change', show);
+  show();
+});
 
 // Cards a person can hide for good on this phone.
 document.querySelectorAll('[data-dismiss]').forEach(function (card) {

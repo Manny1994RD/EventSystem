@@ -1,0 +1,13 @@
+{% load i18n ui %}{# Who baptizes: a person with an account, somebody else by name, or nobody. Needs event and baptizers. #}
+<div class="field" data-baptizer>
+  <label for="id_baptizer">{% icon "drop" %}{% translate "Who baptizes?" %} *</label>
+  <select name="baptizer" id="id_baptizer" required>
+    <option value="">{% translate "Choose…" %}</option>
+    {% for b in baptizers %}<option value="{{ b.pk }}" {% if b.pk == event.baptizer_id %}selected{% endif %}>{{ b }}{% if b.church %} ({{ b.church }}){% endif %}</option>{% endfor %}
+    <option value="other" {% if event.baptizer_name %}selected{% endif %}>{% translate "Someone else (write the name)" %}</option>
+    <option value="none" {% if event.no_baptizer %}selected{% endif %}>{% translate "No baptizer available" %}</option>
+  </select>
+  <div data-other><label for="id_baptizer_name">{% translate "Name" %}</label>
+    <input type="text" name="baptizer_name" id="id_baptizer_name" maxlength="100" value="{{ event.baptizer_name }}">
+    <p class="small muted">{% translate "They don't have an account, so tell them yourself. The app can't notify them." %}</p></div>
+</div>

@@ -83,6 +83,11 @@ def _reviewer(user):
     for e in live.filter(flyer_status=FlyerStatus.PENDING, status=EventStatus.APPROVED,
                          date__gte=timezone.localdate()):
         tasks.append(_task("image", _("Review the flyer"), e, "warning", "#flyer", e.flyer_due_date))
+    if services.can_assign_baptizer(user):
+        # Approved by somebody else. Routine events approved automatically aren't listed.
+        for e in live.filter(status=EventStatus.APPROVED, reviewed_by__isnull=False, date__gte=timezone.localdate(),
+                             baptizer=None, baptizer_name="", no_baptizer=False):
+            tasks.append(_task("drop", _("Choose who baptizes"), e, "info", "#baptizer"))
     for e in live.filter(status=EventStatus.DRAFT, created_by=user):
         tasks.append(_task("send", _("Not sent yet: review it and send it"), e, "info"))
     return tasks
@@ -134,6 +139,9 @@ def groups_for(user):
             tasks.sort(key=lambda t: (order[t.tone], t.due or t.event.date))
             groups.append(Group(title, tasks))
 
+    add(_("You're the baptizer"), [
+        _task("drop", _("Be there to baptize"), e) for e in Event.objects.filter(
+            baptizer=user, status=EventStatus.APPROVED, date__gte=today).select_related("church", "event_type")])
     if user.is_reviewer:
         add(_("Waiting for your approval"), _reviewer(user))
     if user.is_church_user and user.church_id:
